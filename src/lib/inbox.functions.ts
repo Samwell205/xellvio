@@ -12,12 +12,13 @@ export const getInboxUnreadCount = createServerFn({ method: "GET" })
     if (!acting.permissions.inbox && !acting.isOwner) return { count: 0, lastAt: null as string | null };
     const { supabase } = context;
     const since = data.sinceIso ?? new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
-    const { count } = await supabase
+    const { count, error: countError } = await supabase
       .from("sms_thread_messages")
       .select("id", { count: "exact", head: true })
       .eq("account_id", acting.accountId)
       .eq("direction", "inbound")
       .gt("created_at", since);
+    if (countError) throw countError;
     const { data: latest } = await supabase
       .from("sms_thread_messages")
       .select("created_at")
@@ -31,8 +32,9 @@ export const getInboxUnreadCount = createServerFn({ method: "GET" })
 
 async function loadHidden(accountId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await (supabaseAdmin as any).from("inbox_hidden")
+  const { data, error } = await (supabaseAdmin as any).from("inbox_hidden")
     .select("phone_e164,message_id,hidden_at").eq("account_id", accountId).limit(10000);
+  if (error) throw error;
   const ids = new Set<string>();
   const phoneCut = new Map<string, number>();
   for (const r of (data ?? []) as any[]) {
@@ -47,6 +49,15 @@ async function loadHidden(accountId: string) {
 }
 
 /** List distinct conversations (one per customer phone) with last message preview. */
+export const syncInboxReplies = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const acting = await resolveActingAccount(context.userId);
+    assertPermission(acting, "inbox");
+    const { recoverTwilioInboxForAccount } = await import("./twilio-inbound-recovery.server");
+    return recoverTwilioInboxForAccount(acting.accountId);
+  });
+
 export const listConversations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -54,32 +65,40 @@ export const listConversations = createServerFn({ method: "GET" })
     assertPermission(acting, "inbox");
     const { supabase } = context;
     const accountId = acting.accountId;
-    const { data: inbound } = await supabase
+    const { data: inbound, error: inboundError } = await supabase
       .from("sms_thread_messages")
-      .select("phone_e164")
+      .select("id,phone_e164,body,created_at")
       .eq("account_id", accountId)
       .eq("direction", "inbound")
       .order("created_at", { ascending: false })
       .limit(1000);
+    if (inboundError) throw inboundError;
     const phones = Array.from(new Set((inbound ?? []).map((r) => r.phone_e164)));
     if (phones.length === 0) return [];
-    const { data: thread } = await supabase
+    const { data: thread, error: threadError } = await supabase
       .from("sms_thread_messages")
       .select("phone_e164,direction,body,created_at")
       .eq("account_id", accountId).in("phone_e164", phones)
       .order("created_at", { ascending: false }).limit(2000);
-    const { data: campaignMsgs } = await supabase
+    if (threadError) throw threadError;
+    const { data: campaignMsgs, error: campaignError } = await supabase
       .from("messages")
       .select("phone_e164,rendered_body,created_at,campaigns!inner(account_id)")
       .eq("campaigns.account_id", accountId).in("phone_e164", phones)
       .order("created_at", { ascending: false }).limit(2000);
+    if (campaignError) throw campaignError;
     const isHidden = await loadHidden(accountId);
-    const map = new Map<string, { phone: string; lastBody: string; lastAt: string; lastDirection: "inbound" | "outbound" }>();
+    const map = new Map<string, { phone: string; lastBody: string; lastAt: string; lastDirection: "inbound" | "outbound"; lastInboundBody?: string; lastInboundAt?: string }>();
+    for (const r of inbound ?? []) {
+      if (isHidden(r.phone_e164, r.id, r.created_at) || map.has(r.phone_e164)) continue;
+      map.set(r.phone_e164, { phone: r.phone_e164, lastBody: r.body, lastAt: r.created_at, lastDirection: "inbound", lastInboundBody: r.body, lastInboundAt: r.created_at });
+    }
     for (const r of thread ?? []) {
       if (isHidden(r.phone_e164, null, r.created_at)) continue;
       const existing = map.get(r.phone_e164);
       if (!existing || new Date(r.created_at) > new Date(existing.lastAt)) {
         map.set(r.phone_e164, {
+          ...existing,
           phone: r.phone_e164, lastBody: r.body, lastAt: r.created_at,
           lastDirection: r.direction as "inbound" | "outbound",
         });
@@ -89,7 +108,7 @@ export const listConversations = createServerFn({ method: "GET" })
       if (isHidden(r.phone_e164, null, r.created_at)) continue;
       const existing = map.get(r.phone_e164);
       if (!existing || new Date(r.created_at) > new Date(existing.lastAt)) {
-        map.set(r.phone_e164, { phone: r.phone_e164, lastBody: r.rendered_body, lastAt: r.created_at, lastDirection: "outbound" });
+        map.set(r.phone_e164, { ...existing, phone: r.phone_e164, lastBody: r.rendered_body, lastAt: r.created_at, lastDirection: "outbound" });
       }
     }
     return Array.from(map.values()).sort((a, b) => new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime());
@@ -103,16 +122,18 @@ export const getConversation = createServerFn({ method: "GET" })
     assertPermission(acting, "inbox");
     const { supabase } = context;
     const accountId = acting.accountId;
-    const { data: thread } = await supabase
+    const { data: thread, error: threadError } = await supabase
       .from("sms_thread_messages")
       .select("id,direction,body,from_number,to_number,created_at")
       .eq("account_id", accountId).eq("phone_e164", data.phone)
       .order("created_at", { ascending: true });
-    const { data: campaignMsgs } = await supabase
+    if (threadError) throw threadError;
+    const { data: campaignMsgs, error: campaignError } = await supabase
       .from("messages")
       .select("id,rendered_body,created_at,sent_at,status,country_code,force_sms,campaigns!inner(account_id,media_url)")
       .eq("campaigns.account_id", accountId).eq("phone_e164", data.phone)
       .order("created_at", { ascending: true });
+    if (campaignError) throw campaignError;
     const merged = [
       ...(thread ?? []).map((m) => ({
         id: m.id, direction: m.direction as "inbound" | "outbound",

@@ -25,29 +25,33 @@ export async function handleTelnyxInboundMessage(payload: any) {
 
   const numberOwners = new Set<string>();
   if (to) {
-    const { data: assets } = await admin
+    const { data: assets, error: assetError } = await admin
       .from("sender_assets")
       .select("account_id")
       .eq("phone_number", to);
+    if (assetError) throw assetError;
     for (const a of assets ?? []) numberOwners.add(a.account_id);
 
-    const { data: numRows } = await admin
+    const { data: numRows, error: numberError } = await admin
       .from("numbers")
       .select("account_id")
-      .eq("phone_number", to);
+      .eq("phone_number", to).neq("status", "released");
+    if (numberError) throw numberError;
     for (const n of numRows ?? []) numberOwners.add(n.account_id);
 
-    const { data: lines } = await admin
+    const { data: lines, error: lineError } = await admin
       .from("tenant_twilio_lines")
       .select("account_id")
-      .eq("phone_number", to);
+      .eq("phone_number", to).neq("status", "released");
+    if (lineError) throw lineError;
     for (const l of lines ?? []) numberOwners.add(l.account_id);
   }
 
-  const { data: profiles } = await admin
+  const { data: profiles, error: profileError } = await admin
     .from("profiles")
     .select("id, account_id")
     .eq("phone_e164", from);
+  if (profileError) throw profileError;
 
   const upper = bodyText.toUpperCase();
   if (STOP_WORDS.includes(upper)) {
@@ -84,14 +88,15 @@ export async function handleTelnyxInboundMessage(payload: any) {
   const accountIds = new Set<string>();
   const candidates: OutboundCandidate[] = [];
 
-  const { data: recentCampaignMessages } = await admin
+  const { data: recentCampaignMessages, error: campaignError } = await admin
     .from("messages")
     .select("created_at, sender_used, campaigns!inner(account_id)")
     .eq("phone_e164", from)
-    .in("status", ["sent", "delivered", "queued", "delivery_unconfirmed", "undelivered", "failed"])
+    .not("provider_message_id", "is", null)
     .lte("created_at", occurredAt)
     .order("created_at", { ascending: false })
     .limit(50);
+  if (campaignError) throw campaignError;
 
   for (const row of recentCampaignMessages ?? []) {
     const accountId = row.campaigns?.account_id;
@@ -99,7 +104,7 @@ export async function handleTelnyxInboundMessage(payload: any) {
     candidates.push({ accountId, sender: row.sender_used ?? null, createdAt: row.created_at });
   }
 
-  const { data: recentThreadReplies } = await admin
+  const { data: recentThreadReplies, error: threadError } = await admin
     .from("sms_thread_messages")
     .select("account_id, from_number, created_at")
     .eq("phone_e164", from)
@@ -107,6 +112,7 @@ export async function handleTelnyxInboundMessage(payload: any) {
     .lte("created_at", occurredAt)
     .order("created_at", { ascending: false })
     .limit(50);
+  if (threadError) throw threadError;
 
   for (const row of recentThreadReplies ?? []) {
     if (!row.account_id) continue;
@@ -125,7 +131,8 @@ export async function handleTelnyxInboundMessage(payload: any) {
   } else if (latestSender) {
     accountIds.add(latestSender.accountId);
   } else if (numberOwners.size === 1) {
-    accountIds.add(Array.from(numberOwners)[0]);
+    const soleOwner = Array.from(numberOwners)[0];
+    if (soleOwner) accountIds.add(soleOwner);
   }
 
   // Opt-out must stick even when the number is not a saved contact: suppress it
@@ -146,30 +153,32 @@ export async function handleTelnyxInboundMessage(payload: any) {
 
   let targetAccountIds = Array.from(accountIds);
   if (providerSid) {
-    const { data: existing } = await admin
+    const { data: existing, error: existingError } = await admin
       .from("sms_thread_messages")
       .select("account_id")
       .eq("provider_sid", providerSid)
       .in("account_id", targetAccountIds);
+    if (existingError) throw existingError;
     const alreadyInserted = new Set((existing ?? []).map((row: { account_id: string }) => row.account_id));
     targetAccountIds = targetAccountIds.filter((accountId) => !alreadyInserted.has(accountId));
   }
 
   if (targetAccountIds.length === 0) return;
 
-  await admin.from("sms_thread_messages").insert(
-    targetAccountIds.map((account_id) => ({
+  const { data: inserted, error: insertError } = await admin.rpc("persist_inbound_sms", {
+    _messages: targetAccountIds.map((account_id) => ({
       account_id,
       phone_e164: from,
-      direction: "inbound" as const,
       body: bodyText,
       from_number: from,
       to_number: to ?? null,
       provider_sid: providerSid,
-      status: "received",
       created_at: occurredAt,
     })),
-  );
+  });
+  if (insertError) throw insertError;
+  targetAccountIds = (inserted ?? []).map((row: { account_id: string }) => row.account_id);
+  if (!targetAccountIds.length) return;
 
   try {
     const { enqueueTenantWebhook } = await import("@/lib/tenant-api.server");

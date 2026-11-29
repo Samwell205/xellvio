@@ -9154,6 +9154,12 @@ export type Database = {
           profile_id: string
         }[]
       }
+      persist_inbound_sms: {
+        Args: { _messages: Json }
+        Returns: {
+          account_id: string
+        }[]
+      }
       profiles_match_query: {
         Args: { _account_id: string; _query: Json }
         Returns: string[]

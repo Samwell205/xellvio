@@ -1,4 +1,5 @@
 # src/lib rules
+- Incoming SMS recovery is lookup-only, cursor-bounded and matched to actual business/sender history; persist_inbound_sms serializes retries, and historical imports never replay consent, webhooks or sending automations.
 - Blog assistant image uploads validate raster signatures and bounded bytes, register assets before returning permanent URLs, and never treat private assistant canvas identifiers as downloadable files.
 - Owner email designs are static React trees with hosted artwork; recipient values are escaped and links scheme-checked, generic notices retain event-owned text, and previews share send rendering without changing triggers/providers.
 - Lifecycle first-send targeting uses immutable campaign first_launched_at, count, tracking start and a short relevance window for both email and dashboard; historical discovery never congratulates longstanding businesses.

@@ -16,10 +16,19 @@ import {
   getConversation,
   sendReply,
   deleteInboxMessages,
+  syncInboxReplies,
 } from "@/lib/inbox.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/app/inbox")({
+  head: () => ({ meta: [
+    { title: "SMS Inbox — Xellvio" },
+    { name: "description", content: "View incoming SMS replies and follow up with your Xellvio contacts." },
+    { property: "og:title", content: "SMS Inbox — Xellvio" },
+    { property: "og:description", content: "View incoming SMS replies and follow up with your Xellvio contacts." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: InboxPage,
 });
 
@@ -38,6 +47,7 @@ function InboxPage() {
   const getFn = useServerFn(getConversation);
   const replyFn = useServerFn(sendReply);
   const deleteFn = useServerFn(deleteInboxMessages);
+  const syncFn = useServerFn(syncInboxReplies);
 
   const [selected, setSelected] = useState<string | null>(null);
   const [checkedPhones, setCheckedPhones] = useState<Set<string>>(new Set());
@@ -74,6 +84,13 @@ function InboxPage() {
     queryFn: () => listFn(),
     refetchInterval: 15000,
   });
+  // Refresh carrier-held replies separately so history reads never delay the inbox list.
+  const sync = useQuery({
+    queryKey: ["inbox-recovery"], queryFn: () => syncFn(), refetchInterval: 60000, retry: false,
+  });
+  useEffect(() => {
+    if (sync.dataUpdatedAt) qc.invalidateQueries({ queryKey: ["inbox"] });
+  }, [sync.dataUpdatedAt, qc]);
 
   // Track last-seen timestamp per account so the sidebar badge clears on visit.
   const lastSeenKeyRef = useRef<string | null>(null);
@@ -170,12 +187,12 @@ function InboxPage() {
 
   const OPT_OUT = /^\s*(stop|stopall|unsubscribe|cancel|end|quit|optout|opt out|revoke)\s*\.?\s*$/i;
   const leadCount = (convos.data ?? []).filter(
-    (c) => c.lastDirection === "inbound" && !OPT_OUT.test(c.lastBody ?? ""),
+    (c) => Boolean(c.lastInboundAt) && !OPT_OUT.test(c.lastInboundBody ?? ""),
   ).length;
   const filtered = (convos.data ?? [])
     .filter((c) => (search ? c.phone.includes(search) : true))
     .filter((c) =>
-      leadsOnly ? c.lastDirection === "inbound" && !OPT_OUT.test(c.lastBody ?? "") : true,
+      leadsOnly ? Boolean(c.lastInboundAt) && !OPT_OUT.test(c.lastInboundBody ?? "") : true,
     );
   const allFilteredChecked =
     filtered.length > 0 && filtered.every((c) => checkedPhones.has(c.phone));
@@ -214,6 +231,13 @@ function InboxPage() {
           Two-way SMS conversations. Replies from contacts land here in real time.
         </p>
       </div>
+
+      {(convos.isError || sync.isError || thread.isError) && (
+        <div role="alert" className="flex items-center justify-between gap-3 border border-destructive/30 bg-destructive/5 p-3 text-sm">
+          <span>Some replies could not be loaded. Please try again.</span>
+          <Button variant="outline" size="sm" onClick={() => { void convos.refetch(); void sync.refetch(); if (selected) void thread.refetch(); }}>Retry</Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4 flex-1 min-h-0">
         {/* Conversation list */}
@@ -292,6 +316,8 @@ function InboxPage() {
                 <Skeleton className="h-14 w-full" />
                 <Skeleton className="h-14 w-full" />
               </div>
+            ) : convos.isError ? (
+              <div className="p-6 text-center text-sm text-muted-foreground">Replies are temporarily unavailable.</div>
             ) : filtered.length === 0 ? (
               <div className="p-6 text-center text-sm text-muted-foreground">
                 <MessageSquareText className="size-8 mx-auto mb-2 opacity-50" />

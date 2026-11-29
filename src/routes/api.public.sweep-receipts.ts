@@ -19,7 +19,9 @@ export const Route = createFileRoute("/api/public/sweep-receipts")({
         const result = await recoverTwilioReceipts(supabaseAdmin, { after, olderThanMin: 20, maxAgeHours: 24 * 7, limit: 240, budgetMs: 25_000, noReportAfterHours: 24 });
         const next = result.done ? "" : result.nextCursor ?? "";
         await supabaseAdmin.from("platform_settings").upsert({ key: "receipt_sweep_cursor", value: next as any }, { onConflict: "key" });
-        return Response.json(result);
+        const { recoverTwilioInboxes } = await import("@/lib/twilio-inbound-recovery.server");
+        const inbox = await recoverTwilioInboxes();
+        return Response.json({ ...result, inbox });
       },
     },
   },
