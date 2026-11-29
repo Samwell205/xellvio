@@ -1,10 +1,11 @@
 # Roadmap
 
 ## November 29 missing SMS replies investigation
-- [ ] Audit live inbound replies, sender routing, persistence, inbox reads and current platform errors.
-- [ ] Correct reproduced reply loss or visibility defects and run focused regression tests.
+- [x] Audit live inbound replies, sender routing, persistence, inbox reads and current platform errors; findings and audit boundaries in docs/inbox-audit-2026-11-29.md.
+- [x] Correct reproduced reply loss or visibility defects; atomic retry-safe persistence, lookup-only recovery, released-owner exclusion, visible read errors and persistent lead state; 20 regressions pass.
 - [x] Trace Maltida's missing replies and check the same issue across other businesses; 14 assigned numbers audited over seven days, nine INFO replies restored for Maltida and 58 replies for other businesses. Owner declined identifying the two test phones; do not request them again.
-- [ ] Verify authenticated inbox readback and document remaining live checks without sending or charging.
+- [x] Verify Maltida's authenticated inbox and Leads readback on desktop/513px; INFO visible, no page errors/overflow, repeated recovery creates no duplicates, balances unchanged.
+- [ ] Publish permanent inbox recovery and verify a new real handset reply — publication authorization and a real tenant reply required; historical replies already restored.
 
 ## November 19 owner actions
 - [x] Reinstate THE CONJURE, reset warnings, unlink the actual assigned +1 833 588 3713 (pool retained), and persist final-warning reply in #1061; balance $16.1406 unchanged. Inbox delivery not independently verified.
