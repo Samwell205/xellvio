@@ -851,7 +851,7 @@ async function planCampaign(
     return out;
   };
   // Branded per-tenant click domain when configured, else the shared origin.
-  const { clickBaseUrl, defaultClickBase } = await import("@/lib/click-domain.server");
+  const { clickBaseUrl, defaultClickBase, LEGACY_CLICK_BASES } = await import("@/lib/click-domain.server");
   const base = await clickBaseUrl(campaign.account_id);
   const sharedBase = defaultClickBase();
   // Opt-in only: URLs are sent exactly as the tenant typed them unless they
@@ -862,7 +862,7 @@ async function planCampaign(
   // Escape the base for regex use. Then skip re-shortening those and instead
   // just backfill message_id/campaign_id so they still count toward this send.
   const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const knownBases = Array.from(new Set([base, sharedBase])).map(escapeRe).join("|");
+  const knownBases = Array.from(new Set([base, sharedBase, ...LEGACY_CLICK_BASES])).map(escapeRe).join("|");
   const SHORT_RE = new RegExp(`^(?:${knownBases})/r/([a-zA-Z0-9]{4,16})$`);
   const existingShortsToBind: Array<{ short_code: string; message_id: string }> = [];
   const rewriteBody = (body: string, messageId: string): string => {

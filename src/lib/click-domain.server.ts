@@ -6,10 +6,15 @@
 // which must be connected to this project as a custom domain so /r/<code>
 // resolves there.
 
-/** Canonical fallback origin used when a tenant has no branded domain. */
+/** Dedicated short-link domain so tenant SMS links never show the main site domain. */
+export const SHARED_CLICK_BASE = "https://xlvio.com";
+
+/** Older shared link origins that still resolve; recognised but no longer issued. */
+export const LEGACY_CLICK_BASES = ["https://xellvio.com", "https://www.xellvio.com", "https://link.xellvio.com"];
+
+/** Fallback origin used when a tenant has no branded domain. */
 export function defaultClickBase(): string {
-  const raw = process.env['PUBLIC_BASE_URL'] || process.env['SITE_URL'] || "https://xellvio.com";
-  return raw.replace(/\/+$/, "").replace("https://www.xellvio.com", "https://xellvio.com");
+  return SHARED_CLICK_BASE;
 }
 
 /** Normalise admin input ("Links.Brand.com/", "https://links.brand.com") to an origin. */
