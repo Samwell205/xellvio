@@ -2,9 +2,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { redirectTrackedLink, type TrackedLink } from "@/lib/short-link.server";
 
+// Recipients see this page, so it stays unbranded and never links to the main site.
 function notFoundResponse(): Response {
-  const site=(process.env["PUBLIC_BASE_URL"] || process.env["SITE_URL"] || "https://xellvio.com").replace(/\/+$/, "");
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Link unavailable — Xellvio</title></head><body><main><h1>This link is no longer available</h1><p>If someone sent it to you, ask them for a fresh link.</p><a href="${site}">Go to homepage</a></main></body></html>`,{status:404,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Link unavailable</title></head><body style="font-family:system-ui,sans-serif;text-align:center;padding:4rem 1rem"><main><h1>This link is no longer available</h1><p>If someone sent it to you, ask them for a fresh link.</p></main></body></html>`,{status:404,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
 }
 
 async function trackAndRedirect(code:string,request:Request):Promise<Response> {
