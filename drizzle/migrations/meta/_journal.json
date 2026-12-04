@@ -526,6 +526,20 @@
       "when": 1795967438147,
       "tag": "0074_persist_inbound_sms_atomically",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796402776219,
+      "tag": "0075_spam_gate_only_suspended_holds",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796402811992,
+      "tag": "0076_spam_gate_helpers_only_suspended_holds",
+      "breakpoints": true
     }
   ]
 }

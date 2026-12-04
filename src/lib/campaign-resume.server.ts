@@ -28,7 +28,7 @@ async function accountGate(db: any, accountId: string): Promise<ResumeOutcome | 
   const { data: acct, error } = await db.from("accounts")
     .select("id, onboarding_status, sending_suspended_at").eq("id", accountId).maybeSingle();
   if (error || !acct) return { ok: false, code: "read_failed", message: "Could not read the account, so the campaign stays paused." };
-  if (acct.onboarding_status !== "active") return { ok: false, code: "account_inactive", message: `The account is not active (${acct.onboarding_status ?? "unknown"}), so the campaign stays paused.` };
+  if (acct.onboarding_status === "suspended") return { ok: false, code: "account_inactive", message: "The account is suspended, so the campaign stays paused." };
   if (acct.sending_suspended_at) return { ok: false, code: "sending_hold", message: "The account's sending is on hold. Lift the hold first." };
   return null;
 }

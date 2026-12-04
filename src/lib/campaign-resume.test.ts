@@ -58,7 +58,7 @@ describe("checked resume", () => {
     ["blocked_content", { campaign: { ...paused, status: "blocked_content" } }, "not_resumable"],
     ["final sent", { campaign: { ...paused, status: "sent" } }, "not_resumable"],
     ["hold before screen", { campaign: paused, accounts: [{ id: "a1", onboarding_status: "active", sending_suspended_at: "2026-01-01" }] }, "sending_hold"],
-    ["inactive account", { campaign: paused, accounts: [{ id: "a1", onboarding_status: "pending", sending_suspended_at: null }] }, "account_inactive"],
+    ["suspended account", { campaign: paused, accounts: [{ id: "a1", onboarding_status: "suspended", sending_suspended_at: null }] }, "account_inactive"],
     ["account read fails", { campaign: paused, accountErr: true }, "read_failed"],
   ])("%s never screens or queues", async (_n, o, code) => {
     const screen = vi.fn(async () => ({ action: "passed" }));

@@ -22,3 +22,4 @@
 - Campaign planning rows are built in campaign-plan-rows.ts so queued and skipped recipients expose the same columns; a column missing from one row in a bulk upsert is written as NULL and rejects the whole batch, stopping the campaign.
 - Non-US/CA sends go through intl-subaccounts.server.ts: sent directly from the separate international main account (TWILIO_INTL_*) for every business — no per-business sub-accounts (provider cap); receipts reuse the shared status webhook via lineTokenFor.
 - Approved paid-up dedicated lines bypass unrelated profile provisioning in both test SMS and campaign preparation, because their sending connection does not use those profiles.
+- Sending gates hold only suspended businesses (onboarding_status='suspended' or sending_suspended_at); setup statuses like profile_complete never block sending, in SQL (spam_gate_*) and code alike.
