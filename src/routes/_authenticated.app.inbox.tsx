@@ -86,7 +86,7 @@ function InboxPage() {
   });
   // Refresh carrier-held replies separately so history reads never delay the inbox list.
   const sync = useQuery({
-    queryKey: ["inbox-recovery"], queryFn: () => syncFn(), refetchInterval: 60000, retry: false,
+    queryKey: ["inbox-recovery"], queryFn: () => syncFn(), refetchInterval: 60000, retry: 1,
   });
   useEffect(() => {
     if (sync.dataUpdatedAt) qc.invalidateQueries({ queryKey: ["inbox"] });
@@ -232,10 +232,11 @@ function InboxPage() {
         </p>
       </div>
 
-      {(convos.isError || sync.isError || thread.isError) && (
+      {/* Background carrier recovery is best-effort and retried every minute, so its failures never show this banner. */}
+      {(convos.isError || thread.isError) && (
         <div role="alert" className="flex items-center justify-between gap-3 border border-destructive/30 bg-destructive/5 p-3 text-sm">
           <span>Some replies could not be loaded. Please try again.</span>
-          <Button variant="outline" size="sm" onClick={() => { void convos.refetch(); void sync.refetch(); if (selected) void thread.refetch(); }}>Retry</Button>
+          <Button variant="outline" size="sm" onClick={() => { void convos.refetch(); if (selected) void thread.refetch(); }}>Retry</Button>
         </div>
       )}
 
