@@ -1,3 +1,5 @@
+import { campaignDraftMessageBody } from "./sms-optout";
+
 /** Reopening a saved draft resumes at the first step still missing content. */
 export function campaignDraftResumeStep(input: {
   status: string;
@@ -9,7 +11,7 @@ export function campaignDraftResumeStep(input: {
 }): 0 | 1 | 2 | 3 {
   if (input.status !== "draft") return 0;
   if (input.name.trim() === "" || !input.hasAudience) return 0;
-  if (input.body.trim() === "") return 1;
+  if (campaignDraftMessageBody(input.body).trim() === "") return 1;
   if (input.sendMode === "scheduled" && !input.scheduleAt) return 2;
   return 3;
 }
@@ -23,5 +25,5 @@ export function assistantLaunchStep(input: {
   hasAudience: boolean;
 }): 0 | 3 {
   return input.requested && input.status === "draft" && input.name.trim() !== "" &&
-    input.body.trim() !== "" && input.hasAudience ? 3 : 0;
+    campaignDraftMessageBody(input.body).trim() !== "" && input.hasAudience ? 3 : 0;
 }

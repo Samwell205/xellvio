@@ -2,7 +2,7 @@ import { z } from "zod";
 import { resolveActingAccount, assertPermission } from "./acting-account.server";
 import { getCampaignAudienceCountryCountsForUser } from "./audience.server";
 import { calculateSegments } from "./sms-segments";
-import { withSmsOptOut } from "./sms-optout";
+import { campaignDraftMessageBody, withSmsOptOut } from "./sms-optout";
 import { TOS_CURRENT_VERSION } from "./tos";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -57,7 +57,9 @@ export async function assistantCampaignReview(userId: string, campaignId: string
   const counts = (await getCampaignAudienceCountryCountsForUser(userId, audience))
     .filter((x) => !audience.excluded_countries.includes(x.country_code))
     .sort((a, b) => a.country_code.localeCompare(b.country_code));
-  const body = withSmsOptOut(c.message_body);
+  const body = campaignDraftMessageBody(c.message_body).trim()
+    ? withSmsOptOut(c.message_body)
+    : "";
   const segments = calculateSegments(body).segments;
   const senderMap: Record<string, Json> = {};
   const blockers: string[] = [];

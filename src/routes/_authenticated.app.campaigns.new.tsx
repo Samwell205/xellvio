@@ -17,7 +17,7 @@ import {
 
 import { scanCampaignContent } from "@/lib/content-scanner.functions";
 import { calculateSegments } from "@/lib/sms-segments";
-import { withSmsOptOut } from "@/lib/sms-optout";
+import { campaignDraftMessageBody, withSmsOptOut } from "@/lib/sms-optout";
 import { prepareMmsImage } from "@/lib/mms-image";
 import { publicCampaignMediaUrl } from "@/lib/campaign-media";
 import { countryFromPhone } from "@/lib/country-from-phone";
@@ -201,9 +201,10 @@ function NewCampaignPage() {
         draftHydratedRef.current = true;
         const aud: any = data.audience ?? {};
         const hasAudience = [aud.include, aud.profile_ids, aud.list_ids].some(ids => Array.isArray(ids) && ids.length > 0);
+        const draftBody = campaignDraftMessageBody(data.message_body ?? "");
         setStep(quickLaunch
-          ? assistantLaunchStep({ requested: true, status: data.status, name: data.name ?? "", body: data.message_body ?? "", hasAudience })
-          : campaignDraftResumeStep({ status: data.status, name: data.name ?? "", body: data.message_body ?? "", hasAudience, sendMode: data.send_mode ?? "now", scheduleAt: data.schedule_at ?? null }));
+          ? assistantLaunchStep({ requested: true, status: data.status, name: data.name ?? "", body: draftBody, hasAudience })
+          : campaignDraftResumeStep({ status: data.status, name: data.name ?? "", body: draftBody, hasAudience, sendMode: data.send_mode ?? "now", scheduleAt: data.schedule_at ?? null }));
         setS((prev) => ({
           ...prev,
           name: data.name ?? "",
@@ -211,7 +212,7 @@ function NewCampaignPage() {
           exclude: aud.exclude ?? [],
           profileIds: aud.profile_ids ?? [],
           listIds: aud.list_ids ?? [],
-          body: data.message_body ?? "",
+          body: draftBody,
           mediaUrl: data.media_url ?? "",
           sendMode: (data.send_mode as any) ?? "now",
           scheduleAt: data.schedule_at ? new Date(data.schedule_at).toISOString().slice(0, 16) : "",
@@ -638,7 +639,7 @@ function NewCampaignPage() {
 
   async function persistCampaign(
     targetStatus: "draft" | "queued" | "scheduled" | "blocked_content",
-    messageBody = bodyWithStop,
+    messageBody = s.body,
   ): Promise<string | null> {
     if (!s.name.trim()) return null;
     if (!accountId) throw new Error("Your business account is still loading. Please try again.");
@@ -753,6 +754,11 @@ function NewCampaignPage() {
   const [complianceAccepted, setComplianceAccepted] = useState(false);
 
   async function saveCampaign(launch: boolean) {
+    if (launch && !campaignDraftMessageBody(s.body).trim()) {
+      setStep(1);
+      toast.error("Add your message before launching. The opt-out line is not a campaign message.");
+      return;
+    }
     if (launch && !balanceReady) {
       toast.error("Could not load your business balance. Please reload and try again.");
       return;
@@ -779,8 +785,11 @@ function NewCampaignPage() {
       // dispatcher also rewrites URLs as a backstop, but storing the resolved
       // body here makes the review screen and report show exactly what will be
       // sent instead of the tenant's original long URL.
-      const outgoingBody =
-        launch && s.trackLinks ? await shortenMessageUrls(bodyWithStop) : bodyWithStop;
+      const outgoingBody = launch
+        ? s.trackLinks
+          ? await shortenMessageUrls(bodyWithStop)
+          : bodyWithStop
+        : s.body;
       // Layer 1+2: Content safety scan before any launch
       if (launch) {
         const scan = await callContentScan({
