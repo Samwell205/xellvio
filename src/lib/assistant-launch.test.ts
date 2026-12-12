@@ -35,6 +35,7 @@ describe("campaign draft resume step", () => {
   it("autosaves the raw message and adds the opt-out footer only when launching", () => {
     const route = readFileSync("src/routes/_authenticated.app.campaigns.new.tsx", "utf8");
     expect(route).toContain("messageBody = s.body");
+    expect(route).toContain('s.body.trim() ? withSmsOptOut(s.body) : ""');
     expect(route).toMatch(/const outgoingBody = launch[\s\S]*: s\.body;/);
     expect(route).toContain('if (launch && !campaignDraftMessageBody(s.body).trim())');
     const assistant = readFileSync("src/lib/assistant-campaign.server.ts", "utf8");

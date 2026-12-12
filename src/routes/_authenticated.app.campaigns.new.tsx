@@ -390,7 +390,7 @@ function NewCampaignPage() {
   };
 
   const bodyWithStop = useMemo(
-    () => withSmsOptOut(s.body),
+    () => s.body.trim() ? withSmsOptOut(s.body) : "",
     [s.body],
   );
   const callShortlink = useServerFn(createPreviewShortlink);
