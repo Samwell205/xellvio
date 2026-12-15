@@ -52,6 +52,9 @@ async function handleInbound(payload: any) {
   await handleTelnyxInboundMessage(payload);
 }
 
+// Per-instance throttle so a burst of receipts writes the hold once a minute.
+let fundsHoldArmedAt = 0;
+
 export async function handleStatus(payload: any) {
   const evtType: string = payload?.data?.event_type ?? "";
   const p = payload?.data?.payload ?? {};
@@ -104,6 +107,19 @@ export async function handleStatus(payload: any) {
   await supabaseAdmin
     .from("events")
     .insert({ message_id: msg.id, type: `status:${finalStatus}`, payload });
+
+  // A receipt saying the carrier account was suspended / out of funds arrives
+  // after the request was accepted, so the send path never sees it. Arm the
+  // same hold here so dispatch stops instead of failing the rest of the list.
+  if (errCode) {
+    const { isCarrierFundsError } = await import("@/lib/carrier-funds-guard");
+    if (isCarrierFundsError(String(errCode)) && Date.now() - fundsHoldArmedAt > 60_000) {
+      fundsHoldArmedAt = Date.now();
+      await supabaseAdmin.from("platform_settings")
+        .upsert({ key: "carrier_funds_hold_at", value: new Date().toISOString() as any }, { onConflict: "key" })
+        .then(({ error }) => { if (error) console.error("[status] failed to arm carrier funds hold", error); });
+    }
+  }
 
   // Carrier spam gate: feed this signature-verified final receipt into the
   // enrolled campaign's monitor AFTER the final evidence above is recorded.

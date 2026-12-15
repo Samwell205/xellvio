@@ -632,6 +632,8 @@ export async function sendMessage(opts: {
           // falling back with that sender only produces "Invalid source number".
           if (!fallBackFromOwnLine(e) || (opts.from && opts.from === line.from)) {
             if (e?.lineCode) e.telnyxCode = `TW${e.lineCode}`;
+            const { isCarrierFundsError } = await import("./carrier-funds-guard");
+            if (isCarrierFundsError(e?.telnyxCode)) e.message = "Sending is temporarily unavailable. Please try again shortly.";
             throw e;
           }
           console.error("[send] own line refused, using shared route", e?.lineStatus, e?.lineCode);
