@@ -19,6 +19,14 @@ const phone = { sid: "PNone", account_sid: "ACchild" };
 const owned = { incoming_phone_numbers: [phone], next_page_uri: null };
 const options = () => ({ db: dbMock(), subaccountSid: "ACchild", phoneSid: "PNone", existingVerificationSid: null, payload: parseVerifierRegistration(registration) });
 describe("verifier child-account verification", () => {
+  it("sends a sole proprietor without company registration details, even stale ones", async () => {
+    const request = requestMock([child, phone, owned, { sid: "HHverify", status: "IN_REVIEW" }]);
+    await submitVerifierVerification({ ...options(), payload: parseVerifierRegistration({ ...registration, businessType: "Sole Proprietor" }) });
+    const fields = (request.mock.calls[3] as unknown as [string, RequestInit])[1].body as URLSearchParams;
+    expect(fields.get("BusinessType")).toBe("SOLE_PROPRIETOR");
+    expect(fields.has("BusinessRegistrationNumber")).toBe(false);
+    expect(fields.has("BusinessRegistrationAuthority")).toBe(false);
+  });
   it("submits all details in the owning single-number subaccount", async () => {
     const request = requestMock([child, phone, owned, { sid: "HHverify", status: "IN_REVIEW" }]);
     const result = await submitVerifierVerification(options());

@@ -33,6 +33,12 @@ describe("verifier registration", () => {
     expect(() => parseVerifierRegistration({ ...registration, [field]: "http://example.com/proof" })).toThrow();
     expect(() => parseVerifierRegistration({ ...registration, [field]: "" })).toThrow();
   });
+  it("requires registration number, authority and country unless the company is a sole proprietor", () => {
+    expect(() => parseVerifierRegistration({ ...registration, businessRegistrationNumber: "" })).toThrow(/registration number/i);
+    expect(() => parseVerifierRegistration({ ...registration, businessRegistrationIdentifier: "" })).toThrow(/authority/i);
+    expect(() => parseVerifierRegistration({ ...registration, businessRegistrationNumber: "1234" })).toThrow(/9-digit EIN/);
+    expect(parseVerifierRegistration({ ...registration, businessType: "Sole Proprietor", businessRegistrationNumber: "", businessRegistrationIdentifier: "" }).businessType).toBe("Sole Proprietor");
+  });
   it("uses shared STOP, sample length and contact phone checks", () => {
     expect(() => parseVerifierRegistration({ ...registration, sampleMessage: "Example: Your appointment is tomorrow." })).toThrow();
     expect(() => parseVerifierRegistration({ ...registration, sampleMessage: "STOP " + "a".repeat(316) })).toThrow();

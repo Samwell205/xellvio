@@ -18,7 +18,7 @@ import { AddressAutocomplete } from "./AddressAutocomplete";
 import { uploadOptInProof } from "@/lib/opt-in-proof.functions";
 import { TOLLFREE_USE_CASES, TOLLFREE_VOLUMES, normalizeUseCase } from "@/lib/tollfree-use-cases";
 import { toast } from "sonner";
-import { normalizeTollfreeVolume, registrationPhone, tollfreePhoneSchema, tollfreeSampleSchema, tollfreeVolumeSchema } from "@/lib/tollfree-registration";
+import { isSoleProprietor, normalizeTollfreeVolume, registrationDetailsIssue, registrationPhone, tollfreePhoneSchema, tollfreeSampleSchema, tollfreeVolumeSchema } from "@/lib/tollfree-registration";
 
 // ---------- Constants (mirrors Twilio's own wizard) ----------
 
@@ -239,12 +239,16 @@ function isEmail(v: string) { return /^[^@]+@[^@]+\.[^@]+$/.test(v.trim()); }
 function isHttps(v: string) { return /^https:\/\//.test(v.trim()); }
 function isHttp(v: string) { return /^https?:\/\//.test(v.trim()); }
 
-function stepValid(f: WizardForm, key: StepKey): string | null {
+function stepValid(f: WizardForm, key: StepKey, requireRegistration = false): string | null {
   switch (key) {
     case "general":
       if (f.legalEntityName.trim().length < 2) return "Enter the legal business name.";
       if (!isHttp(f.websiteUrl)) return "Enter a valid website URL (https://…).";
       if (!f.businessType) return "Select a company type.";
+      if (requireRegistration) {
+        const issue = registrationDetailsIssue(f);
+        if (issue) return issue.message;
+      }
       if (!f.contactFirstName.trim()) return "Enter first name.";
       if (!f.contactLastName.trim()) return "Enter last name.";
       if (!isEmail(f.contactEmail)) return "Enter a valid email.";
@@ -321,12 +325,14 @@ export type TollfreeWizardProps = {
   feeAmount?: number;
   creditBalance?: number;
   feePaid?: boolean;
+  /** Carrier rule: company types other than sole proprietor must supply registration details. */
+  requireRegistration?: boolean;
 };
 
 export function TollfreeWizard({
   initial, disabled, submitLabel = "Submit registration",
   helperBanner, onSubmit, submitting, onClose, reservedNumber,
-  verificationStatus, feeAmount = 5, creditBalance = 0, feePaid = false,
+  verificationStatus, feeAmount = 5, creditBalance = 0, feePaid = false, requireRegistration = false,
 }: TollfreeWizardProps) {
   const [form, setForm] = useState<WizardForm>(() => {
     const defaults = { ...defaultWizardForm(), ...(initial ?? {}) };
@@ -340,7 +346,7 @@ export function TollfreeWizard({
     setForm((f) => ({ ...f, [k]: v }));
 
   function goNext() {
-    const err = stepValid(form, step.key);
+    const err = stepValid(form, step.key, requireRegistration);
     if (err) { toast.error(err); return; }
     if (step.key === "general") setForm((f) => applySmartDefaults(f));
     setCompleted((c) => new Set(c).add(step.key));
@@ -354,7 +360,7 @@ export function TollfreeWizard({
 
   async function handleSubmit() {
     for (const s of STEPS) {
-      const err = stepValid(form, s.key);
+      const err = stepValid(form, s.key, requireRegistration);
       if (err) {
         const idx = STEPS.findIndex((x) => x.key === s.key);
         setStepIdx(idx);
@@ -424,7 +430,7 @@ export function TollfreeWizard({
           <div key={step.key} className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none">
             {step.key === "general" && (
               <>
-                <SectionCard n={1}><BusinessInfoStep form={form} update={update} /></SectionCard>
+                <SectionCard n={1}><BusinessInfoStep form={form} update={update} requireRegistration={requireRegistration} /></SectionCard>
                 <SectionCard n={2}><AuthorizedRepStep form={form} update={update} /></SectionCard>
                 <SectionCard n={3}><BusinessAddressStep form={form} update={update} /></SectionCard>
               </>
@@ -535,7 +541,8 @@ type StepProps = {
   update: <K extends keyof WizardForm>(k: K, v: WizardForm[K]) => void;
 };
 
-function BusinessInfoStep({ form, update }: StepProps) {
+function BusinessInfoStep({ form, update, requireRegistration = false }: StepProps & { requireRegistration?: boolean }) {
+  const opt = requireRegistration ? "" : " (optional)";
   return (
     <>
       <StepHeader
@@ -567,12 +574,21 @@ function BusinessInfoStep({ form, update }: StepProps) {
           <Input value={form.websiteUrl} onChange={(e) => update("websiteUrl", e.target.value)} placeholder="https://yourcompany.com" />
         </Field>
       </Two>
-      {form.businessType && form.businessType !== "Sole Proprietor" && (
+      {isSoleProprietor(form.businessType) && (
+        <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span>
+            Sole proprietor: no registration number is needed. Enter the owner&apos;s full legal name as the legal entity name
+            and put the brand name under Business DBA. The contact name should be the same owner.
+          </span>
+        </div>
+      )}
+      {form.businessType && !isSoleProprietor(form.businessType) && (
         <Three>
-          <Field label="Registration number (optional)">
+          <Field label={`Registration number${opt}`} required={requireRegistration} {...(requireRegistration ? { hint: "Required for every company type except Sole Proprietor. US businesses: 9-digit EIN." } : {})}>
             <Input value={form.businessRegistrationNumber} onChange={(e) => update("businessRegistrationNumber", e.target.value)} placeholder="e.g. 12-3456789" />
           </Field>
-          <Field label="Registration authority (optional)">
+          <Field label={`Registration authority${opt}`} required={requireRegistration}>
             <Select value={form.businessRegistrationIdentifier} onValueChange={(v) => update("businessRegistrationIdentifier", v)}>
               <SelectTrigger><SelectValue placeholder="Select authority" /></SelectTrigger>
               <SelectContent>
@@ -580,7 +596,7 @@ function BusinessInfoStep({ form, update }: StepProps) {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Registration country (optional)">
+          <Field label={`Registration country${opt}`} required={requireRegistration}>
             <Select value={form.businessRegistrationCountry} onValueChange={(v) => update("businessRegistrationCountry", v)}>
               <SelectTrigger><SelectValue placeholder="Select country" /></SelectTrigger>
               <SelectContent>

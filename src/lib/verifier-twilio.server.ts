@@ -4,6 +4,7 @@
 // verifier_tfns.telnyx_number_id stores (legacy column name).
 import type { TollfreeSubmitPayload, TollfreeSubmitResult } from "./tollfree-submit.server";
 import { parseVerifierRegistration, verifierUseCaseCategories } from "./verifier-registration";
+import { isSoleProprietor } from "./tollfree-registration";
 
 const API = "https://api.twilio.com/2010-04-01";
 const TFV = "https://messaging.twilio.com/v1/Tollfree/Verifications";
@@ -115,7 +116,8 @@ export async function submitVerifierVerification(opts: {
     const existing = await tw(`${TFV}/${opts.existingVerificationSid}`, auth);
     if (existing.tollfree_phone_number_sid !== opts.phoneSid) throw new Error("Verification does not belong to this number.");
   }
-  const reg = (p.businessRegistrationNumber ?? "").trim();
+  // A sole proprietor has no company registration: never send stale values from an earlier company type.
+  const reg = isSoleProprietor(p.businessType) ? "" : (p.businessRegistrationNumber ?? "").trim();
   const fields: Array<[string, string]> = [
     ["TollfreePhoneNumberSid", opts.phoneSid], ["BusinessName", p.legalEntityName], ["BusinessWebsite", p.websiteUrl],
     ...(p.businessDba ? ([["DoingBusinessAs", p.businessDba]] as Array<[string, string]>) : []),

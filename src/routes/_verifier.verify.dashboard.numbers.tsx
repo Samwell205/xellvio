@@ -303,6 +303,7 @@ function NumbersPage() {
               verificationStatus={wizardRow?.status ?? null}
               feeAmount={0}
               feePaid
+              requireRegistration
               submitting={submitAssignedMut.isPending}
               onClose={() => setWizardTfnId(null)}
               submitLabel={

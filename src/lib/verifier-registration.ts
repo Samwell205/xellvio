@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { registrationPhone, tollfreePhoneSchema, tollfreeSampleSchema, tollfreeVolumeSchema } from "./tollfree-registration";
+import { registrationDetailsIssue, registrationPhone, tollfreePhoneSchema, tollfreeSampleSchema, tollfreeVolumeSchema } from "./tollfree-registration";
 import { normalizeUseCase } from "./tollfree-use-cases";
 
 // Map the shared form's descriptive labels to the verification API's enums.
@@ -55,10 +55,8 @@ export const verifierRegistrationSchema = z.object({
 }).superRefine((f, ctx) => {
   if (!tollfreePhoneSchema.safeParse(registrationPhone(f.contactPhoneCountry, f.contactPhone)).success)
     ctx.addIssue({ code: "custom", path: ["contactPhone"], message: "Enter a phone number with country code and 8–15 digits." });
-  if (f.businessRegistrationNumber && !f.businessRegistrationIdentifier)
-    ctx.addIssue({ code: "custom", path: ["businessRegistrationIdentifier"], message: "Select the registration authority." });
-  if (f.businessRegistrationIdentifier === "EIN" && f.businessRegistrationNumber && !/^\d{2}-?\d{7}$/.test(f.businessRegistrationNumber))
-    ctx.addIssue({ code: "custom", path: ["businessRegistrationNumber"], message: "Enter a 9-digit EIN." });
+  const issue = registrationDetailsIssue(f);
+  if (issue) ctx.addIssue({ code: "custom", path: [issue.field], message: issue.message });
 });
 
 export function parseVerifierRegistration(input: unknown) {

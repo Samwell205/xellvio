@@ -15,6 +15,25 @@ export function registrationPhone(countryCode: string, phone: string): string {
   return phone.trim().startsWith("+") ? `+${digits}` : `${countryCode}${digits}`;
 }
 
+export function isSoleProprietor(businessType: string): boolean {
+  return /sole/i.test(businessType);
+}
+
+// The carrier refuses any company type other than a sole proprietor unless the
+// registration number, authority and country are all supplied.
+export function registrationDetailsIssue(f: {
+  businessType: string; businessRegistrationNumber?: string; businessRegistrationIdentifier?: string; businessRegistrationCountry?: string;
+}): { field: "businessRegistrationNumber" | "businessRegistrationIdentifier" | "businessRegistrationCountry"; message: string } | null {
+  if (!f.businessType || isSoleProprietor(f.businessType)) return null;
+  const number = (f.businessRegistrationNumber ?? "").trim();
+  const authority = (f.businessRegistrationIdentifier ?? "").trim();
+  if (!number) return { field: "businessRegistrationNumber", message: "Enter the business registration number (EIN for US businesses). If the business has none, choose Sole Proprietor." };
+  if (!authority) return { field: "businessRegistrationIdentifier", message: "Select the registration authority." };
+  if (authority === "EIN" && !/^\d{2}-?\d{7}$/.test(number)) return { field: "businessRegistrationNumber", message: "Enter a 9-digit EIN, e.g. 12-3456789." };
+  if (!/^[A-Z]{2}$/.test((f.businessRegistrationCountry ?? "").trim())) return { field: "businessRegistrationCountry", message: "Select the registration country." };
+  return null;
+}
+
 const str = (max: number) => z.string().trim().min(1).max(max);
 export const dedicatedLineRegistrationSchema = z.object({
   businessName: str(120), website: z.string().trim().url().max(300),
