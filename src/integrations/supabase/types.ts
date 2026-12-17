@@ -7916,11 +7916,16 @@ export type Database = {
           billing_status: string
           charged_at: string | null
           created_at: string
+          last_overdue_notice_at: string | null
           last_renewal_error: string | null
           monthly_fee_usd: number
           notified_status: string | null
+          overdue_notice_stage: number
+          past_due_since: string | null
           phone_number: string | null
           phone_sid: string | null
+          removal_notified_at: string | null
+          removed_for_nonpayment_at: string | null
           renews_at: string | null
           status: string
           status_detail: string | null
@@ -7935,11 +7940,16 @@ export type Database = {
           billing_status?: string
           charged_at?: string | null
           created_at?: string
+          last_overdue_notice_at?: string | null
           last_renewal_error?: string | null
           monthly_fee_usd?: number
           notified_status?: string | null
+          overdue_notice_stage?: number
+          past_due_since?: string | null
           phone_number?: string | null
           phone_sid?: string | null
+          removal_notified_at?: string | null
+          removed_for_nonpayment_at?: string | null
           renews_at?: string | null
           status?: string
           status_detail?: string | null
@@ -7953,11 +7963,16 @@ export type Database = {
           billing_status?: string
           charged_at?: string | null
           created_at?: string
+          last_overdue_notice_at?: string | null
           last_renewal_error?: string | null
           monthly_fee_usd?: number
           notified_status?: string | null
+          overdue_notice_stage?: number
+          past_due_since?: string | null
           phone_number?: string | null
           phone_sid?: string | null
+          removal_notified_at?: string | null
+          removed_for_nonpayment_at?: string | null
           renews_at?: string | null
           status?: string
           status_detail?: string | null
@@ -9400,6 +9415,10 @@ export type Database = {
       release_dispatch_lock:
         | { Args: Record<PropertyKey, never>; Returns: undefined }
         | { Args: { _name: string }; Returns: undefined }
+      release_unpaid_twilio_lines: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       reserve_twilio_inventory: {
         Args: { _account_id: string; _phone_number?: string; _price?: number }
         Returns: {

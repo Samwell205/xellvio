@@ -67,3 +67,13 @@ export const requestDedicatedLine = createServerFn({ method: "POST" })
       throw new Error(`Setup paused: ${e?.message ?? "please try again"}. You won't be charged again when you retry.`);
     }
   });
+
+/** Unpaid monthly number fee for the signed-in business, for the dashboard notice and launch check. */
+export const getNumberFeeStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { resolveActingAccount } = await import("./acting-account.server");
+    const acting = await resolveActingAccount(context.userId);
+    const { overdueLineFee } = await import("./twilio-line-fees.server");
+    return { overdue: await overdueLineFee(acting.accountId) };
+  });

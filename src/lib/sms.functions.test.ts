@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   resolve: vi.fn(), permission: vi.fn(), suppressed: vi.fn(), screen: vi.fn(),
-  send: vi.fn(), provision: vi.fn(), adminFrom: vi.fn(), activeLine: vi.fn(),
+  send: vi.fn(), provision: vi.fn(), adminFrom: vi.fn(), activeLine: vi.fn(), overdueFee: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({ middleware() { return this; }, inputValidator() { return this; }, handler(fn: unknown) { return fn; } }),
@@ -13,6 +13,8 @@ vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from:
 vi.mock("./suppression.server", () => ({ assertNotSuppressed: mocks.suppressed }));
 vi.mock("./content-screening.server", () => ({ screenMessageContent: mocks.screen }));
 vi.mock("./twilio-lines.server", () => ({ activeLineFor: mocks.activeLine }));
+vi.mock("./sms-recipient-guard.server", () => ({ assertSubscribedSmsContact: async () => undefined }));
+vi.mock("./twilio-line-fees.server", () => ({ overdueLineFee: mocks.overdueFee }));
 vi.mock("./telnyx.server", () => ({
   isValidTelnyxUuid: (value: unknown) => value === "business-profile",
   ensureMessagingProfileForAccount: mocks.provision,
@@ -33,6 +35,7 @@ function fixture(status = "verified", profile: string | null = "business-profile
       select: () => query,
       eq: (column: string, value: unknown) => { filters.push([table, column, value]); return query; },
       gte: () => query,
+      limit: () => query,
       maybeSingle: async () => ({ data: { tos_current_version_accepted: TOS_CURRENT_VERSION, sending_suspended_at: null }, error: null }),
       insert: async (row: unknown) => { inserted.push(row); return { error: null }; },
       then: (resolve: (result: unknown) => unknown) => resolve(table === "sender_assets"
@@ -50,6 +53,7 @@ function fixture(status = "verified", profile: string | null = "business-profile
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.activeLine.mockResolvedValue(null);
+  mocks.overdueFee.mockResolvedValue(null);
   mocks.resolve.mockResolvedValue({ accountId: "business", userId: "teammate", isOwner: false, role: "admin", permissions: { campaigns: true } });
   mocks.screen.mockResolvedValue({ passed: true });
   mocks.send.mockResolvedValue({ id: "test-receipt", to: [{ status: "queued" }] });
@@ -105,6 +109,11 @@ describe("shared-business test SMS", () => {
   it("keeps content screening before sending", async () => {
     mocks.screen.mockResolvedValueOnce({ passed: false, blockedReasons: ["Blocked"], riskScore: 70 });
     await expect(handler({ data: input, context: fixture().context })).rejects.toThrow("Message blocked");
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+  it("refuses a test while the monthly number fee is unpaid", async () => {
+    mocks.overdueFee.mockResolvedValueOnce({ phoneNumber: "+18335550100", feeUsd: 5, pastDueSince: "2026-12-01T00:00:00Z", removalAt: "2026-12-31T00:00:00Z" });
+    await expect(handler({ data: input, context: fixture().context })).rejects.toThrow("monthly number fee is overdue");
     expect(mocks.send).not.toHaveBeenCalled();
   });
 });

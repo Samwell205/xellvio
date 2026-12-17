@@ -617,6 +617,17 @@ export async function sendMessage(opts: {
     if (ownLineApplies(to, Boolean(opts.mediaUrls?.length))) {
       const { activeLineFor, sendViaLine } = await import("./twilio-lines.server");
       const line = await activeLineFor(opts.accountId).catch(() => null);
+      if (!line) {
+        // Unpaid monthly number fee: never send from, or around, that number.
+        const { overdueLineFee } = await import("./twilio-line-fees.server");
+        const owed = await overdueLineFee(opts.accountId).catch(() => null);
+        if (owed) {
+          const { LINE_FEE_BLOCK_MESSAGE } = await import("./twilio-lines-rules");
+          const unpaid: any = new Error(LINE_FEE_BLOCK_MESSAGE);
+          unpaid.telnyxCode = "XLV_NUMBER_FEE";
+          throw unpaid;
+        }
+      }
       if (line) {
         try {
           const r = await sendViaLine(line, { to, text: opts.text, mediaUrls: opts.mediaUrls, timeoutMs: opts.boundedDispatch ? 6000 : 10000 });

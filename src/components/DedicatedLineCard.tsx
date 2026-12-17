@@ -70,7 +70,7 @@ export function DedicatedLineCard() {
 
       {line?.phone_number && <div className="text-lg font-semibold tracking-wide">{line.phone_number}</div>}
       {line?.status === "verification_pending" && <p className="text-sm text-muted-foreground">Carriers are reviewing your business. Texts start from this number once approved, usually within a few days.</p>}
-      {line?.status === "active" && <p className="text-sm text-muted-foreground">Your US and Canada texts now send from this number first.{line.billing_status === "past_due" ? " Your monthly fee is overdue — add credit to keep using it." : ""}</p>}
+      {line?.status === "active" && <p className="text-sm text-muted-foreground">{line.billing_status === "past_due" ? "Your monthly fee is overdue, so sending is paused. Add credit to send again and keep this number." : "Your US and Canada texts now send from this number first."}</p>}
       {line?.status_detail && line.status !== "active" && <p className="text-sm text-destructive">{line.status_detail}</p>}
 
       {(!line || line.status === "rejected" || (line.status !== "active" && line.status !== "verification_pending")) && !open && (

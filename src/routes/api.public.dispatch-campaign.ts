@@ -1672,6 +1672,12 @@ async function runDispatchTick(supabaseAdmin: any, startedAt: number): Promise<R
             await guard.updateIfDispatchable(supabaseAdmin, c.id, { status: "paused", paused_reason: "Tenant sending suspended", paused_at: new Date().toISOString() });
             return { error: "tenant_sending_suspended" };
           }
+          // Unpaid monthly number fee: the business sends nothing until it is
+          // paid. Recipients stay queued and go out once the fee is charged.
+          {
+            const { overdueLineFee } = await import("@/lib/twilio-line-fees.server");
+            if (await overdueLineFee(c.account_id)) return { skipped: "number_fee_overdue" };
+          }
           // ── ToS gate: tenant must have accepted the current version.
           const { TOS_CURRENT_VERSION } = await import("@/lib/tos");
           if (acct?.tos_current_version_accepted !== TOS_CURRENT_VERSION) {

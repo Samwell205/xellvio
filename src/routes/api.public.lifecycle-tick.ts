@@ -17,7 +17,9 @@ export const Route = createFileRoute("/api/public/lifecycle-tick")({
         const result = await runLifecycleChecks(200);
         const { refreshPendingLines } = await import("@/lib/twilio-line-notify.server");
         const tollfree = await refreshPendingLines().catch((e) => ({ error: String(e) }));
-        return Response.json({ ...result, tollfree });
+        const { runNumberFeeNotices } = await import("@/lib/twilio-line-fees.server");
+        const numberFees = await runNumberFeeNotices().catch((e) => ({ error: String(e) }));
+        return Response.json({ ...result, tollfree, numberFees });
       },
     },
   },

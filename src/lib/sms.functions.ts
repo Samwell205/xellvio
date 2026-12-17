@@ -50,6 +50,13 @@ export const sendTestSms = createServerFn({ method: "POST" })
       throw new Error("Read-only team members cannot send test messages. Ask the business owner for edit access.");
     }
     const accountId = acting.accountId;
+    {
+      const { overdueLineFee } = await import("./twilio-line-fees.server");
+      if (await overdueLineFee(accountId)) {
+        const { LINE_FEE_BLOCK_MESSAGE } = await import("./twilio-lines-rules");
+        throw new Error(LINE_FEE_BLOCK_MESSAGE);
+      }
+    }
 
     const sinceDay = startOfUtcDayIso();
     const { count: usedToday } = await supabase

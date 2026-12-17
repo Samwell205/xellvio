@@ -8,6 +8,8 @@ import { useAccountId } from "@/hooks/useAccountId";
 import { readCampaignAccount } from "@/lib/campaign-account";
 import { assistantLaunchStep, campaignDraftResumeStep } from "@/lib/assistant-launch";
 import { sendTestSms, getTestSendUsage } from "@/lib/sms.functions";
+import { getNumberFeeStatus } from "@/lib/twilio-lines.functions";
+import { LINE_FEE_BLOCK_MESSAGE } from "@/lib/twilio-lines-rules";
 import { getActiveCountryRatesRaw } from "@/lib/public-pricing.functions";
 import { createPreviewShortlink } from "@/lib/shortlinks.functions";
 import {
@@ -261,6 +263,9 @@ function NewCampaignPage() {
       return readCampaignAccount(supabase, accountId);
     },
   });
+
+  const loadNumberFee = useServerFn(getNumberFeeStatus);
+  const numberFeeQ = useQuery({ queryKey: ["number-fee-status"], queryFn: () => loadNumberFee(), staleTime: 60_000 });
 
   const senderQ = useQuery({
     queryKey: ["sender-assets-pending", accountId],
@@ -767,6 +772,10 @@ function NewCampaignPage() {
       toast.error(
         `Insufficient balance — top up before launching. Contact support if you need help.`,
       );
+      return;
+    }
+    if (launch && numberFeeQ.data?.overdue) {
+      toast.error(LINE_FEE_BLOCK_MESSAGE);
       return;
     }
     if (launch && hasMissingSender) {

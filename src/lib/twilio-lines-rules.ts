@@ -34,3 +34,32 @@ export function fallBackFromOwnLine(err: { lineStatus?: number | null; lineCode?
   if (isCarrierFundsError(String(err.lineCode ?? ""))) return false;
   return true;
 }
+
+// ── Monthly number fee (owner rule 2026-12-17) ──────────────────────────────
+// A business never sends while its number fee is unpaid; it is warned on
+// day 1, 7, 23 and 29, and the number is removed on day 30.
+export const LINE_FEE_REMOVAL_DAYS = 30;
+export const LINE_FEE_NOTICE_DAYS = [0, 7, 23, 29] as const;
+export const LINE_FEE_BLOCK_MESSAGE = "Your monthly number fee is overdue. Add credit to send again.";
+const DAY_MS = 86_400_000;
+
+/** True while a number the business still holds has an unpaid monthly fee. */
+export function lineFeeOverdue(line: { status?: string | null; billing_status?: string | null; phone_number?: string | null } | null | undefined): boolean {
+  return Boolean(line && line.phone_number && line.status !== "released" && line.billing_status === "past_due");
+}
+
+/** Whole days the fee has been unpaid (0 on the first day). */
+export function daysOverdue(pastDueSince: string | Date, now: Date = new Date()): number {
+  return Math.max(0, Math.floor((now.getTime() - new Date(pastDueSince).getTime()) / DAY_MS));
+}
+
+/** Highest warning due so far: 1 = day 1, 2 = day 7, 3 = seven days left, 4 = last day. */
+export function overdueNoticeStage(days: number): number {
+  let stage = 0;
+  for (const d of LINE_FEE_NOTICE_DAYS) if (days >= d) stage += 1;
+  return stage;
+}
+
+export function lineFeeRemovalAt(pastDueSince: string | Date): Date {
+  return new Date(new Date(pastDueSince).getTime() + LINE_FEE_REMOVAL_DAYS * DAY_MS);
+}

@@ -22,6 +22,7 @@ import { AnnouncementBanner } from "@/components/lifecycle/AnnouncementBanner";
 import { ContextualTip } from "@/components/lifecycle/ContextualTip";
 import { CONTEXTUAL_TIPS } from "@/lib/lifecycle/taxonomy";
 import { AccountBlocked } from "@/components/AccountBlocked";
+import { NumberFeeBanner } from "@/components/NumberFeeBanner";
 
 export const Route = createFileRoute("/_authenticated/app")({
   beforeLoad: async () => {
@@ -159,6 +160,7 @@ function AppShellInner() {
           </header>
           <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
           <main className="flex-1 p-4 md:p-6 max-w-[1400px] w-full mx-auto space-y-4">
+            <NumberFeeBanner />
             <AnnouncementBanner />
             <AreaTip />
             <PermissionGuard>
