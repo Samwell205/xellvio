@@ -15,6 +15,10 @@ export async function sendAutomationSms(accountId: string, phone: string, body: 
     .maybeSingle();
   if (!acct) throw new Error("Account not found");
   if (acct.sending_suspended_at) throw new Error("Sending suspended");
+  {
+    const { overdueLineFee } = await import("./twilio-line-fees.server");
+    if (await overdueLineFee(accountId)) throw new Error((await import("./twilio-lines-rules")).LINE_FEE_BLOCK_MESSAGE);
+  }
 
   const { data: assets } = await supabaseAdmin
     .from("sender_assets")

@@ -18,6 +18,17 @@ export async function overdueLineFee(accountId: string): Promise<OverdueLineFee 
   return { phoneNumber: data.phone_number, feeUsd: Number(data.monthly_fee_usd) || 5, pastDueSince: since, removalAt: lineFeeRemovalAt(since).toISOString() };
 }
 
+const feeCache = new Map<string, { at: number; value: OverdueLineFee | null }>();
+/** Same answer, remembered for 30 seconds, for per-message checks during large sends. */
+export async function overdueLineFeeCached(accountId: string): Promise<OverdueLineFee | null> {
+  const hit = feeCache.get(accountId);
+  if (hit && Date.now() - hit.at < 30_000) return hit.value;
+  const value = await overdueLineFee(accountId);
+  if (feeCache.size > 500) feeCache.clear();
+  feeCache.set(accountId, { at: Date.now(), value });
+  return value;
+}
+
 const fmtDate = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
 export function overdueNoticeCopy(stage: number, o: { phoneNumber: string; feeUsd: number; removalAt: Date; daysLeft: number }) {

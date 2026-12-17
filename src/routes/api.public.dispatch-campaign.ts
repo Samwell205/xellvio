@@ -1676,7 +1676,12 @@ async function runDispatchTick(supabaseAdmin: any, startedAt: number): Promise<R
           // paid. Recipients stay queued and go out once the fee is charged.
           {
             const { overdueLineFee } = await import("@/lib/twilio-line-fees.server");
-            if (await overdueLineFee(c.account_id)) return { skipped: "number_fee_overdue" };
+            if (await overdueLineFee(c.account_id)) {
+              // Move it to the back of the round-robin so a long hold never
+              // starves other businesses' campaigns; status and recipients stay untouched.
+              await guard.updateIfDispatchable(supabaseAdmin, c.id, { updated_at: new Date().toISOString() });
+              return { skipped: "number_fee_overdue" };
+            }
           }
           // ── ToS gate: tenant must have accepted the current version.
           const { TOS_CURRENT_VERSION } = await import("@/lib/tos");

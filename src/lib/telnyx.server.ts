@@ -613,21 +613,20 @@ export async function sendMessage(opts: {
   // recognised by getMessage for delivery lookups of old sends.
   // Business's own dedicated toll-free line goes first for US/Canada text.
   if (opts.accountId) {
+    // Unpaid monthly number fee: the business sends nothing, to any country.
+    // Backstop only — campaigns, tests and automations refuse earlier — so a
+    // failed lookup here does not fail a paid-up business's messages.
+    const { overdueLineFeeCached } = await import("./twilio-line-fees.server");
+    if (await overdueLineFeeCached(opts.accountId).catch(() => null)) {
+      const { LINE_FEE_BLOCK_MESSAGE } = await import("./twilio-lines-rules");
+      const unpaid: any = new Error(LINE_FEE_BLOCK_MESSAGE);
+      unpaid.telnyxCode = "XLV_NUMBER_FEE";
+      throw unpaid;
+    }
     const { ownLineApplies, fallBackFromOwnLine } = await import("./twilio-lines-rules");
     if (ownLineApplies(to, Boolean(opts.mediaUrls?.length))) {
       const { activeLineFor, sendViaLine } = await import("./twilio-lines.server");
       const line = await activeLineFor(opts.accountId).catch(() => null);
-      if (!line) {
-        // Unpaid monthly number fee: never send from, or around, that number.
-        const { overdueLineFee } = await import("./twilio-line-fees.server");
-        const owed = await overdueLineFee(opts.accountId).catch(() => null);
-        if (owed) {
-          const { LINE_FEE_BLOCK_MESSAGE } = await import("./twilio-lines-rules");
-          const unpaid: any = new Error(LINE_FEE_BLOCK_MESSAGE);
-          unpaid.telnyxCode = "XLV_NUMBER_FEE";
-          throw unpaid;
-        }
-      }
       if (line) {
         try {
           const r = await sendViaLine(line, { to, text: opts.text, mediaUrls: opts.mediaUrls, timeoutMs: opts.boundedDispatch ? 6000 : 10000 });

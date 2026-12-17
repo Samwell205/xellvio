@@ -733,6 +733,10 @@ export const RUNTIMES: Record<string, ProviderRuntime> = {
     send: async (_creds, ctx, payload) => {
       const phone = String(ctx.settings["sender_number"] ?? "").trim();
       if (!payload.to) throw new Error("A destination number is required.");
+      {
+        const { overdueLineFee } = await import("@/lib/twilio-line-fees.server");
+        if (await overdueLineFee(ctx.accountId)) throw new Error((await import("@/lib/twilio-lines-rules")).LINE_FEE_BLOCK_MESSAGE);
+      }
       const { sendMessage, safeTelnyxCall } = await import("@/lib/telnyx.server");
       const { data: asset } = await ctx.db
         .from("sender_assets")
