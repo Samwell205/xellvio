@@ -1,3 +1,4 @@
+import { campaignRetryRefusal } from "./campaign-retry-rules";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -272,9 +273,8 @@ export const retryMessage = createServerFn({ method: "POST" })
       .eq("id", msg.campaign_id)
       .maybeSingle();
     if (!campaign) throw new Error("Campaign not found");
-    if (campaign.status === "cancelled") {
-      throw new Error("Campaign is cancelled — resume it first");
-    }
+    const retryRefusal = campaignRetryRefusal(campaign.status);
+    if (retryRefusal) throw new Error(retryRefusal);
     await assertCampaignControl(context.userId, campaign.id);
 
     // Re-price from the live rate card before the row goes back out.
@@ -353,9 +353,8 @@ export const retryFailedMessages = createServerFn({ method: "POST" })
       .maybeSingle();
     if (cErr) throw new Error(cErr.message);
     if (!campaign) throw new Error("Campaign not found");
-    if (campaign.status === "cancelled") {
-      throw new Error("Campaign is cancelled — cannot retry");
-    }
+    const retryRefusal = campaignRetryRefusal(campaign.status);
+    if (retryRefusal) throw new Error(retryRefusal);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { priceRetryRows, applyRetryPricing } = await import("@/lib/campaign-retry-pricing.server");
