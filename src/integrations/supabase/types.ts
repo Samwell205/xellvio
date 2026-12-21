@@ -9377,6 +9377,10 @@ export type Database = {
           profile_id: string
         }[]
       }
+      number_filtered_by_networks: {
+        Args: { _phone: string }
+        Returns: boolean
+      }
       persist_inbound_sms: {
         Args: { _messages: Json }
         Returns: {
