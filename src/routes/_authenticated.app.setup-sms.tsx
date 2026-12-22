@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DedicatedLineCard } from "@/components/DedicatedLineCard";
 import { BuyReadyNumberCard } from "@/components/BuyReadyNumberCard";
+import { IntlMessagingCard } from "@/components/IntlMessagingCard";
+import { getIntlMessaging } from "@/lib/intl-numbers.functions";
 import { isValidSenderId, SENDER_ID_HINT } from "@/lib/sender-id-rules";
 import {
   Dialog,
@@ -145,8 +147,8 @@ function SetupSmsPage() {
               <MessageSquareText className="size-8 text-primary" /> Set up SMS
             </h1>
             <p className="text-muted-foreground">
-              Choose how your business appears on customers' phones. Sender IDs outside the US & Canada go live instantly;
-              some countries need a one-time registration that we file for you.
+              Choose how your business appears on customers' phones. Outside the US & Canada, send one-way with your
+              sender name straight away, or buy a number so customers can reply.
             </p>
           </div>
           <div className="flex items-center gap-4">
@@ -275,7 +277,7 @@ function SenderStatusList({
 }) {
   return (
     <div className="space-y-3">
-      <CustomSenderIdCard assets={assets} onSaved={onSaved} />
+      <IntlMessagingCard oneWay={<CustomSenderIdCard assets={assets} onSaved={onSaved} />} />
       {assets.map((s) => (
         <StatusCard key={s.id} asset={s} accountPhone={accountPhone} />
       ))}
@@ -300,6 +302,10 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
       s === "provisioned" ? 3 : s === "approved" ? 2 : s === "pending" ? 1 : 0;
     if (!prev || rank(r.status) > rank(prev.status)) reqByCountry.set(r.country, r);
   }
+  const intlFn = useServerFn(getIntlMessaging);
+  const intl = useQuery({ queryKey: ["intl-messaging"], queryFn: () => intlFn() });
+  // Countries that need an approval we cannot give yet are shown but cannot be picked.
+  const unavailable = new Set<string>([...ALPHA_SENDER_REQUIRES_REGISTRATION_SET, ...(intl.data?.restricted ?? [])]);
   const senderCountries = COUNTRIES;
   const existingSender =
     assets.find((asset) => asset.sender_kind === "sender_id")?.phone_number ?? "";
@@ -308,7 +314,7 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
     .map((asset) => asset.country_code);
   const [senderId, setSenderId] = useState(existingSender);
   const [countries, setCountries] = useState<string[]>(
-    existingCountries.length ? existingCountries : ["NG"],
+    existingCountries,
   );
   const [busy, setBusy] = useState(false);
   const senderInputRef = useRef<HTMLInputElement | null>(null);
@@ -375,11 +381,11 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
         <div>
           <div className="text-lg font-semibold">Use your own Sender ID</div>
           <p className="text-sm text-muted-foreground">
-            Add or change the name customers see when a country supports alphanumeric Sender ID.
+            Add or change the name customers see. Some phone networks show a neutral name such as ServiceSMS instead.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 text-success px-3 py-1 text-xs font-semibold">
-          <CheckCircle2 className="size-3.5" /> All countries except US & Canada: live instantly
+          <CheckCircle2 className="size-3.5" /> No registration needed
         </span>
       </div>
       <div className="grid gap-3 md:grid-cols-[1fr_auto]">
@@ -409,16 +415,9 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
       </div>
       {(() => {
         const visible = senderCountries;
-        const assetByCC = new Map(assets.map((a: any) => [a.country_code, a]));
         const regStatus = (code: string) => {
-          if (!ALPHA_SENDER_REQUIRES_REGISTRATION_SET.has(code)) return null;
-          const a = assetByCC.get(code) as any;
-          const s = a?.verification_status as string | undefined;
-          if (s === "verified") return { label: "Registered", tone: "success" as const };
-          if (s === "submitted" || s === "in_review")
-            return { label: "In review", tone: "amber" as const };
-          if (s === "rejected") return { label: "Rejected", tone: "destructive" as const };
-          return { label: "Registration required", tone: "amber" as const };
+          if (!unavailable.has(code)) return null;
+          return { label: "Not available yet", tone: "amber" as const };
         };
         const statusFor = (code: string) => {
           const isAlphaUnsupported = ALPHA_SENDER_UNSUPPORTED_SET.has(code);
@@ -475,14 +474,8 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
                   setInfoCountry(cc);
                   return;
                 }
-                if (ALPHA_SENDER_REQUIRES_REGISTRATION_SET.has(cc)) {
-                  if (!senderId.match(/^(?=.*[A-Z])[A-Z0-9 ]{1,11}$/)) {
-                    toast.error(
-                      "Enter a Sender ID above first, then pick the country to register it.",
-                    );
-                    return;
-                  }
-                  setRegCountry(cc);
+                if (unavailable.has(cc)) {
+                  toast.error("Sending to this country is not available yet. It needs an approval that is still in progress.");
                   return;
                 }
                 toggleCountry(cc);
@@ -530,15 +523,9 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Countries marked{" "}
-              <span className="font-semibold text-amber-700 dark:text-amber-400">
-                Registration required
-              </span>{" "}
-              (Kuwait, UAE, Saudi Arabia, Nigeria, India, etc.) need a one-time carrier
-              registration. Save your Sender ID above, then pick the country here — we file the
-              registration for you. Approval typically takes 3–10 business days. Every other
-              country (outside the US & Canada) needs no registration: add it and save, and your
-              name is used straight away.
+              Add a country and save — your name is used straight away, with no registration. Countries marked{" "}
+              <span className="font-semibold text-amber-700 dark:text-amber-400">Not available yet</span>{" "}
+              need an approval that is still in progress, so they cannot be selected for now.
             </p>
             {countries.length > 0 && (
               <div className="flex flex-wrap gap-2">

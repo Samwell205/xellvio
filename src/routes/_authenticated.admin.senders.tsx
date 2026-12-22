@@ -33,6 +33,7 @@ import {
   adminDetachLocalNumber,
 } from "@/lib/admin-senders.functions";
 
+import { RestrictedCountriesPanel } from "@/components/admin/RestrictedCountriesPanel";
 import { adminListAccountsLite } from "@/lib/admin-verifiers.functions";
 import {
   Dialog,
@@ -201,6 +202,7 @@ function AdminSendersPage() {
       </div>
 
       <TwilioInventoryPanel />
+      <RestrictedCountriesPanel />
 
 
       <Card>

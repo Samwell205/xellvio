@@ -1500,7 +1500,11 @@ async function runDispatchTick(supabaseAdmin: any, startedAt: number): Promise<R
           .from("country_rates")
           .select("country_code,dial_prefix,sell_price,mms_multiplier,active")
           .eq("active", true);
-        const rates = (ratesRows ?? []) as Rate[];
+        // Restricted countries behave like inactive ones: their recipients are
+        // skipped at planning, before any charge.
+        const { restrictedCountries } = await import("@/lib/intl-numbers.server");
+        const restrictedCc = await restrictedCountries();
+        const rates = ((ratesRows ?? []) as Rate[]).filter((r) => !restrictedCc.includes(r.country_code));
 
         const nowIso = new Date().toISOString();
 

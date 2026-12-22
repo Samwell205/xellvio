@@ -1,5 +1,12 @@
 # Roadmap
 
+## International one-way / two-way SMS
+- [x] One-way/two-way choice on Set up SMS; one-way sender name ready at once with honest neutral-name ("ServiceSMS") wording; registration no longer offered and no longer depends on the old international sub-account
+- [x] Two-way: automatic number purchase on the international route at $50 one-time + $30/month (only where our cost is lower), replies into Inbox, hourly SQL renewal, one unpaid notice, removal after 7 unpaid days; no refund code
+- [x] Restricted countries: United Kingdom by default plus an admin list on Tenant senders; refused before sending and skipped in campaigns before any charge
+- [ ] Publish, fund the carrier account (balance $8.13; a Netherlands number costs us $31) and verify one real purchase and reply — needs owner funding; no number bought and no money moved in testing
+- [ ] Owner to add the other restricted countries to the admin list — only visible in the owner's carrier portal
+
 ## International SMS: Infobip
 - [x] Verify the saved Infobip account without sending messages; account balance check succeeded ($8.13 USD).
 - [x] Route SMS outside USA/Canada, including UK, through Infobip after existing sending safeguards; preserve USA/Canada and MMS paths.

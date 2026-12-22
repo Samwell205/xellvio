@@ -191,6 +191,7 @@ import { Route as ApiPublicCampaignMediaSplatRouteImport } from './routes/api.pu
 import { Route as ApiPublicCardWebhookRouteImport } from './routes/api/public/card/webhook'
 import { Route as ApiPublicEmailDispatchRouteImport } from './routes/api.public.email.dispatch'
 import { Route as ApiPublicEmailEventsRouteImport } from './routes/api.public.email.events'
+import { Route as ApiPublicInfobipInboundRouteImport } from './routes/api/public/infobip/inbound'
 import { Route as ApiPublicInfobipWebhookRouteImport } from './routes/api/public/infobip/webhook'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media.$'
 import { Route as ApiPublicOptInProofSplatRouteImport } from './routes/api.public.opt-in-proof.$'
@@ -1217,6 +1218,11 @@ const ApiPublicEmailEventsRoute = ApiPublicEmailEventsRouteImport.update({
   path: '/api/public/email/events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicInfobipInboundRoute = ApiPublicInfobipInboundRouteImport.update({
+  id: '/api/public/infobip/inbound',
+  path: '/api/public/infobip/inbound',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicInfobipWebhookRoute = ApiPublicInfobipWebhookRouteImport.update({
   id: '/api/public/infobip/webhook',
   path: '/api/public/infobip/webhook',
@@ -1548,6 +1554,7 @@ export interface FileRoutesByFullPath {
   '/api/public/card/webhook': typeof ApiPublicCardWebhookRoute
   '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/email/events': typeof ApiPublicEmailEventsRoute
+  '/api/public/infobip/inbound': typeof ApiPublicInfobipInboundRoute
   '/api/public/infobip/webhook': typeof ApiPublicInfobipWebhookRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/opt-in-proof/$': typeof ApiPublicOptInProofSplatRoute
@@ -1753,6 +1760,7 @@ export interface FileRoutesByTo {
   '/api/public/card/webhook': typeof ApiPublicCardWebhookRoute
   '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/email/events': typeof ApiPublicEmailEventsRoute
+  '/api/public/infobip/inbound': typeof ApiPublicInfobipInboundRoute
   '/api/public/infobip/webhook': typeof ApiPublicInfobipWebhookRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/opt-in-proof/$': typeof ApiPublicOptInProofSplatRoute
@@ -1967,6 +1975,7 @@ export interface FileRoutesById {
   '/api/public/card/webhook': typeof ApiPublicCardWebhookRoute
   '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/email/events': typeof ApiPublicEmailEventsRoute
+  '/api/public/infobip/inbound': typeof ApiPublicInfobipInboundRoute
   '/api/public/infobip/webhook': typeof ApiPublicInfobipWebhookRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
   '/api/public/opt-in-proof/$': typeof ApiPublicOptInProofSplatRoute
@@ -2180,6 +2189,7 @@ export interface FileRouteTypes {
     | '/api/public/card/webhook'
     | '/api/public/email/dispatch'
     | '/api/public/email/events'
+    | '/api/public/infobip/inbound'
     | '/api/public/infobip/webhook'
     | '/api/public/media/$'
     | '/api/public/opt-in-proof/$'
@@ -2385,6 +2395,7 @@ export interface FileRouteTypes {
     | '/api/public/card/webhook'
     | '/api/public/email/dispatch'
     | '/api/public/email/events'
+    | '/api/public/infobip/inbound'
     | '/api/public/infobip/webhook'
     | '/api/public/media/$'
     | '/api/public/opt-in-proof/$'
@@ -2598,6 +2609,7 @@ export interface FileRouteTypes {
     | '/api/public/card/webhook'
     | '/api/public/email/dispatch'
     | '/api/public/email/events'
+    | '/api/public/infobip/inbound'
     | '/api/public/infobip/webhook'
     | '/api/public/media/$'
     | '/api/public/opt-in-proof/$'
@@ -2731,6 +2743,7 @@ export interface RootRouteChildren {
   ApiPublicCardWebhookRoute: typeof ApiPublicCardWebhookRoute
   ApiPublicEmailDispatchRoute: typeof ApiPublicEmailDispatchRoute
   ApiPublicEmailEventsRoute: typeof ApiPublicEmailEventsRoute
+  ApiPublicInfobipInboundRoute: typeof ApiPublicInfobipInboundRoute
   ApiPublicInfobipWebhookRoute: typeof ApiPublicInfobipWebhookRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
   ApiPublicOptInProofSplatRoute: typeof ApiPublicOptInProofSplatRoute
@@ -4034,6 +4047,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEmailEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/infobip/inbound': {
+      id: '/api/public/infobip/inbound'
+      path: '/api/public/infobip/inbound'
+      fullPath: '/api/public/infobip/inbound'
+      preLoaderRoute: typeof ApiPublicInfobipInboundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/infobip/webhook': {
       id: '/api/public/infobip/webhook'
       path: '/api/public/infobip/webhook'
@@ -4638,6 +4658,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCardWebhookRoute: ApiPublicCardWebhookRoute,
   ApiPublicEmailDispatchRoute: ApiPublicEmailDispatchRoute,
   ApiPublicEmailEventsRoute: ApiPublicEmailEventsRoute,
+  ApiPublicInfobipInboundRoute: ApiPublicInfobipInboundRoute,
   ApiPublicInfobipWebhookRoute: ApiPublicInfobipWebhookRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
   ApiPublicOptInProofSplatRoute: ApiPublicOptInProofSplatRoute,

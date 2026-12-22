@@ -5067,6 +5067,90 @@ export type Database = {
         }
         Relationships: []
       }
+      intl_numbers: {
+        Row: {
+          account_id: string
+          billing_status: string
+          carrier_monthly_usd: number | null
+          carrier_setup_usd: number | null
+          charged_at: string | null
+          country_code: string
+          created_at: string
+          created_by: string | null
+          failure_reason: string | null
+          id: string
+          inbound_ready: boolean
+          last_renewal_error: string | null
+          monthly_fee_usd: number
+          number_key: string | null
+          overdue_notice_stage: number
+          past_due_since: string | null
+          phone_number: string | null
+          released_at: string | null
+          renews_at: string | null
+          setup_fee_usd: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          billing_status?: string
+          carrier_monthly_usd?: number | null
+          carrier_setup_usd?: number | null
+          charged_at?: string | null
+          country_code: string
+          created_at?: string
+          created_by?: string | null
+          failure_reason?: string | null
+          id?: string
+          inbound_ready?: boolean
+          last_renewal_error?: string | null
+          monthly_fee_usd?: number
+          number_key?: string | null
+          overdue_notice_stage?: number
+          past_due_since?: string | null
+          phone_number?: string | null
+          released_at?: string | null
+          renews_at?: string | null
+          setup_fee_usd?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          billing_status?: string
+          carrier_monthly_usd?: number | null
+          carrier_setup_usd?: number | null
+          charged_at?: string | null
+          country_code?: string
+          created_at?: string
+          created_by?: string | null
+          failure_reason?: string | null
+          id?: string
+          inbound_ready?: boolean
+          last_renewal_error?: string | null
+          monthly_fee_usd?: number
+          number_key?: string | null
+          overdue_notice_stage?: number
+          past_due_since?: string | null
+          phone_number?: string | null
+          released_at?: string | null
+          renews_at?: string | null
+          setup_fee_usd?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intl_numbers_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       landing_pages: {
         Row: {
           accent: string
@@ -9019,6 +9103,10 @@ export type Database = {
       campaign_report_summary: { Args: { _campaign_id: string }; Returns: Json }
       can_read_app: { Args: { _app_id: string }; Returns: boolean }
       can_write_app: { Args: { _app_id: string }; Returns: boolean }
+      charge_intl_number_renewals: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       charge_receptionist_number_renewals: {
         Args: Record<PropertyKey, never>
         Returns: number

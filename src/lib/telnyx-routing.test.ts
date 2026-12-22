@@ -21,10 +21,10 @@ function mockSend() {
 }
 
 describe("actual message connection selection", () => {
-  it("sends UK SMS through Infobip, never the old carrier", async () => {
+  it("sends SMS outside USA/Canada through Infobip, never the old carrier", async () => {
     const fetchMock = mockSend();
-    const r = await sendMessage({ accountId: SECONDARY_WORKSPACE_ID, messagingProfileId: ORIGINAL_PROFILE_ID, from: "BYENSOPTUR", to: "+447700900123", text: "Test" });
-    expect(intl.send).toHaveBeenCalledWith(expect.objectContaining({ to: "+447700900123", senderId: "BYENSOPTUR" }));
+    const r = await sendMessage({ accountId: SECONDARY_WORKSPACE_ID, messagingProfileId: ORIGINAL_PROFILE_ID, from: "BYENSOPTUR", to: "+31612345678", text: "Test" });
+    expect(intl.send).toHaveBeenCalledWith(expect.objectContaining({ to: "+31612345678", senderId: "BYENSOPTUR" }));
     expect(r.id).toBe("xlv-ib-test");
     expect(fetchMock).not.toHaveBeenCalled();
   });

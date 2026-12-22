@@ -35,31 +35,18 @@ export const getMySenderAssets = createServerFn({ method: "GET" })
         !ALPHA_SENDER_REQUIRES_REGISTRATION_SET.has(asset.country_code) &&
         asset.verification_status !== "verified",
     );
-    let setupError: string | null = null;
-    let internationalSid: string | null = null;
-    if (rows.some((asset) => asset.sender_kind === "sender_id")) {
-      try {
-        const { ensureIntlSubaccount } = await import("./intl-subaccounts.server");
-        internationalSid = (await ensureIntlSubaccount(accountId)).sid;
-      } catch (error) {
-        setupError = error instanceof Error ? error.message : "International sender setup is unavailable. Please contact support.";
-      }
-    }
-    if (readySenderIds.length > 0 && internationalSid) {
+    // International sender names need no separate sending account: they are
+    // used as typed on the international route, so a saved name is ready at once.
+    if (readySenderIds.length > 0) {
       await supabaseAdmin
         .from("sender_assets")
-        .update({ verification_status: "verified", telnyx_verification_id: internationalSid, rejection_reason: null, last_synced_at: new Date().toISOString() })
+        .update({ verification_status: "verified", rejection_reason: null, last_synced_at: new Date().toISOString() })
         .eq("account_id", accountId)
         .in("id", readySenderIds.map((asset) => asset.id));
     }
+    const readyIds = new Set(readySenderIds.map((asset) => asset.id));
     return rows.map((asset) =>
-      asset.sender_kind === "sender_id" && setupError
-        ? { ...asset, verification_status: "pending", rejection_reason: setupError, friendly_rejection_reason: setupError }
-        : asset.sender_kind === "sender_id" && internationalSid &&
-      !ALPHA_SENDER_UNSUPPORTED_SET.has(asset.country_code) &&
-      !ALPHA_SENDER_REQUIRES_REGISTRATION_SET.has(asset.country_code)
-        ? { ...asset, verification_status: "verified", rejection_reason: null }
-        : asset,
+      readyIds.has(asset.id) ? { ...asset, verification_status: "verified", rejection_reason: null } : asset,
     );
   });
 
@@ -97,24 +84,21 @@ export const saveCustomSenderId = createServerFn({ method: "POST" })
     // shared messaging profile. Open countries go live instantly;
     // registration countries stay submitted until approved.
     const messagingProfileId = INTERNATIONAL_PROFILE_ID;
+    const { restrictedCountries } = await import("./intl-numbers.server");
+    const restricted = await restrictedCountries();
     const results: Array<{ cc: string; status: string }> = [];
     for (const raw of data.countries) {
       const cc = raw.toUpperCase();
       if (ALPHA_SENDER_UNSUPPORTED_SET.has(cc)) {
         throw new Error(`${cc} does not support sender names. Use toll-free verification instead.`);
       }
-      const needsReg = ALPHA_SENDER_REQUIRES_REGISTRATION_SET.has(cc);
-      let status = needsReg ? "submitted" : "verified";
-      let alphaSenderId: string | null = null;
-      let telnyxError: string | null = null;
-      try {
-        const { ensureIntlSubaccount } = await import("./intl-subaccounts.server");
-        alphaSenderId = (await ensureIntlSubaccount(accountId)).sid;
-      } catch (e: any) {
-        // An infrastructure failure is not a country-registration requirement.
-        // Preserve existing sender assets and surface the actionable setup error.
-        throw e;
+      // No sender registration is offered (owner decision 2026-12-22): countries
+      // that need it, or that the route cannot reach yet, are refused up front.
+      if (ALPHA_SENDER_REQUIRES_REGISTRATION_SET.has(cc) || restricted.includes(cc)) {
+        throw new Error(`Sending to ${cc} is not available yet because it needs an approval that is still in progress.`);
       }
+      const status = "verified";
+      const telnyxError: string | null = null;
       const { data: existing } = await supabaseAdmin
         .from("sender_assets").select("id").eq("account_id", accountId).eq("country_code", cc).maybeSingle();
       if (existing) {
@@ -122,10 +106,9 @@ export const saveCustomSenderId = createServerFn({ method: "POST" })
           sender_kind: "sender_id",
           phone_number: data.senderId,
           telnyx_messaging_profile_id: messagingProfileId,
-          telnyx_verification_id: alphaSenderId,
           verification_status: status,
           rejection_reason: telnyxError,
-          submitted_at: status === "submitted" || status === "requires_registration" ? new Date().toISOString() : null,
+          submitted_at: null,
           last_synced_at: new Date().toISOString(),
         }).eq("id", existing.id);
       } else {
@@ -135,17 +118,16 @@ export const saveCustomSenderId = createServerFn({ method: "POST" })
           sender_kind: "sender_id",
           phone_number: data.senderId,
           telnyx_messaging_profile_id: messagingProfileId,
-          telnyx_verification_id: alphaSenderId,
           verification_status: status,
           rejection_reason: telnyxError,
-          submitted_at: status === "submitted" || status === "requires_registration" ? new Date().toISOString() : null,
+          submitted_at: null,
         });
       }
       results.push({ cc, status });
     }
     // A ready sender must switch sending on; otherwise campaigns sit queued
     // forever while the account stays "sender_pending". Never lifts a suspension.
-    if (results.some((r) => r.status === "verified")) {
+    if (results.length > 0) {
       await supabaseAdmin.from("accounts")
         .update({ onboarding_status: "active", telnyx_phone_number: data.senderId })
         .eq("id", accountId)
@@ -155,7 +137,7 @@ export const saveCustomSenderId = createServerFn({ method: "POST" })
       ok: true,
       senderId: data.senderId,
       countries: data.countries,
-      requiresRegistration: results.filter(r => r.status === "requires_registration").map(r => r.cc),
+      requiresRegistration: [] as string[],
     };
   });
 

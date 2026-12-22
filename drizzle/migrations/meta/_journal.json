@@ -554,6 +554,13 @@
       "when": 1797861053478,
       "tag": "0078_hold_network_filtered_numbers_from_resale",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797927020143,
+      "tag": "0079_international_two_way_numbers",
+      "breakpoints": true
     }
   ]
 }

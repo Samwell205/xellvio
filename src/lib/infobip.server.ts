@@ -30,6 +30,14 @@ export function infobipNotifyUrl(): string {
  * The stored base URL may redirect to the account's real API host. Resolve once
  * with an unauthenticated request so credentials never cross hosts, then cache.
  */
+export function infobipInboundUrl(): string {
+  return infobipNotifyUrl().replace("/api/public/infobip/webhook?", "/api/public/infobip/inbound?");
+}
+
+export async function infobipApiBase(): Promise<string> {
+  return apiBase();
+}
+
 async function apiBase(): Promise<string> {
   if (cachedBase) return cachedBase;
   let raw = String(process.env.INFOBIP_BASE_URL ?? "").trim().replace(/\/+$/, "");
@@ -77,7 +85,8 @@ export async function sendViaInfobip(opts: {
     notifyUrl: infobipNotifyUrl(),
     notifyContentType: "application/json",
   };
-  if (opts.senderId) message.from = opts.senderId;
+  // A two-way number is sent as digits; a sender name is sent as typed.
+  if (opts.senderId) message.from = /^\+\d{7,15}$/.test(opts.senderId) ? opts.senderId.slice(1) : opts.senderId;
   if (opts.callbackData) message.callbackData = opts.callbackData;
   const res = await fetch(`${base}/sms/2/text/advanced`, {
     method: "POST",

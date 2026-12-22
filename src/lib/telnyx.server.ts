@@ -621,9 +621,20 @@ export async function sendMessage(opts: {
   }
   const { isInfobipDestination } = await import("./infobip-routing");
   if (isInfobipDestination(to, { hasMedia: Boolean(opts.mediaUrls?.length) })) {
-    if (!opts.from) throw new Error("No international sender is set up for this business.");
+    // Restricted countries are refused before the carrier is called; a paid-up
+    // two-way number replaces the sender name so customers can reply.
+    const { intlSendPlan } = await import("./intl-numbers.server");
+    const plan = await intlSendPlan(opts.accountId, to);
+    if (plan.restricted) {
+      const { RESTRICTED_COUNTRY_MESSAGE } = await import("./intl-numbers-rules");
+      const blocked: any = new Error(RESTRICTED_COUNTRY_MESSAGE);
+      blocked.telnyxCode = "XLV_COUNTRY_RESTRICTED";
+      throw blocked;
+    }
+    const intlFrom = plan.from ?? opts.from;
+    if (!intlFrom) throw new Error("No international sender is set up for this business.");
     const { sendViaInfobip } = await import("./infobip.server");
-    const r = await sendViaInfobip({ to, text: opts.text, senderId: opts.from,
+    const r = await sendViaInfobip({ to, text: opts.text, senderId: intlFrom,
       messageId: opts.idempotencyKey, timeoutMs: opts.boundedDispatch ? 6000 : 10000 });
     return { id: r.id, parts: r.parts, to: [{ phone_number: to, status: "queued" }] };
   }
