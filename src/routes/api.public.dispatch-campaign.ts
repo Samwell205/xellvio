@@ -773,6 +773,10 @@ async function beginCampaignIfNeeded(
       .from("review_queue")
       .select("id")
       .eq("campaign_id", campaign.id)
+      // An approval given after a business's review request covers only that
+      // exact wording (checked above); it must not release a later edit.
+      .neq("kind", "appeal")
+      .eq("message_text", (campaign.message_body ?? "").slice(0, 4000))
       .in("status", ["approved", "auto_approved"])
       .limit(1);
     if (!approved?.length) {

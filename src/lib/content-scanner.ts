@@ -283,9 +283,34 @@ export function isPersonalizationOnlyBlock(template: string, rendered: string, t
   if (!(r.confidence === "keyword" && !r.allowed)) return false;
   const t = keywordScan(template);
   if (!(t.confidence === "keyword" && !t.allowed)) return true;
-  // An admin approved this template's own wording; a different restricted
-  // category can then only have come from the contact's saved details.
-  return templateApproved && t.category !== r.category;
+  // An admin approved this template's own wording; any further restricted
+  // wording can then only have come from the contact's saved details.
+  return templateApproved && !restrictedTermsCovered(template, rendered);
+}
+
+/** Every prohibited term in the text, with how often it appears. */
+function restrictedTerms(text: string): Map<string, number> {
+  const lower = text.toLowerCase();
+  const found = new Map<string, number>();
+  for (const group of KEYWORD_PATTERNS) {
+    if (group.severity !== "block") continue;
+    for (const pattern of group.patterns) {
+      for (const m of lower.match(pattern) ?? []) {
+        const key = `${group.category}:${m}`;
+        found.set(key, (found.get(key) ?? 0) + 1);
+      }
+    }
+  }
+  return found;
+}
+
+/** True when the rendered text holds no prohibited term beyond the template's own. */
+function restrictedTermsCovered(template: string, rendered: string): boolean {
+  const allowed = restrictedTerms(template);
+  for (const [term, count] of restrictedTerms(rendered)) {
+    if (count > (allowed.get(term) ?? 0)) return false;
+  }
+  return true;
 }
 
 /**
@@ -296,8 +321,7 @@ export function isPersonalizationOnlyBlock(template: string, rendered: string, t
 export function approvedTemplateCovers(template: string, rendered: string): boolean {
   const r = keywordScan(rendered);
   if (!(r.confidence === "keyword" && !r.allowed)) return true;
-  const t = keywordScan(template);
-  return t.confidence === "keyword" && !t.allowed && t.category === r.category;
+  return restrictedTermsCovered(template, rendered);
 }
 
 /** Planning must discard blocked personalization before a paid claim exists. */

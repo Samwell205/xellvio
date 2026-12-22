@@ -49,5 +49,11 @@ describe("sending an approved template", () => {
     expect(approvedTemplateCovers(tpl, "Sam: Buy guns today. STOP")).toBe(true);
     expect(approvedTemplateCovers("{{first_name}}: Hi STOP", "Concealed Carry Handgun Training: Hi STOP")).toBe(false);
     expect(isPersonalizationOnlyBlock(tpl, "Sam: Buy guns today. STOP", true)).toBe(false);
+    for (const name of ["Buy cocaine online", "casino free spins deposit bonus", "Fireworks for sale", "fuck you", "Buy guns and ammo", "Buy vodka now"]) {
+      const rendered = `${name}: Buy guns today. STOP`;
+      expect(approvedTemplateCovers(tpl, rendered), name).toBe(false);
+      expect(isPersonalizationOnlyBlock(tpl, rendered, true), name).toBe(true);
+      expect(isPersonalizationOnlyBlock(tpl, rendered), name).toBe(false);
+    }
   });
 });
