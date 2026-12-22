@@ -367,6 +367,11 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
       toast.success(
         `Sender ID ${res.senderId} saved for ${res.countries.length} countr${res.countries.length === 1 ? "y" : "ies"}`,
       );
+      if (res.skipped.length > 0) {
+        const names = res.skipped.map((cc) => COUNTRIES.find((c) => c.code === cc)?.name ?? cc).join(", ");
+        toast.message(`Not available yet, so left out: ${names}`);
+        setCountries(res.countries);
+      }
       onSaved();
     } catch (e: any) {
       toast.error(e?.message ?? "Could not save Sender ID");

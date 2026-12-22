@@ -87,6 +87,7 @@ export const saveCustomSenderId = createServerFn({ method: "POST" })
     const { restrictedCountries } = await import("./intl-numbers.server");
     const restricted = await restrictedCountries();
     const results: Array<{ cc: string; status: string }> = [];
+    const skipped: string[] = [];
     for (const raw of data.countries) {
       const cc = raw.toUpperCase();
       if (ALPHA_SENDER_UNSUPPORTED_SET.has(cc)) {
@@ -94,8 +95,10 @@ export const saveCustomSenderId = createServerFn({ method: "POST" })
       }
       // No sender registration is offered (owner decision 2026-12-22): countries
       // that need it, or that the route cannot reach yet, are refused up front.
+      // Skipped, not thrown: a country saved before this rule must not block the rest.
       if (ALPHA_SENDER_REQUIRES_REGISTRATION_SET.has(cc) || restricted.includes(cc)) {
-        throw new Error(`Sending to ${cc} is not available yet because it needs an approval that is still in progress.`);
+        skipped.push(cc);
+        continue;
       }
       const status = "verified";
       const telnyxError: string | null = null;
@@ -133,10 +136,14 @@ export const saveCustomSenderId = createServerFn({ method: "POST" })
         .eq("id", accountId)
         .eq("onboarding_status", "sender_pending");
     }
+    if (results.length === 0) {
+      throw new Error("None of the chosen countries can be sent to yet. Pick another country.");
+    }
     return {
       ok: true,
       senderId: data.senderId,
-      countries: data.countries,
+      countries: results.map((r) => r.cc),
+      skipped,
       requiresRegistration: [] as string[],
     };
   });

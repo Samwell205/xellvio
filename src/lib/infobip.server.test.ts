@@ -18,7 +18,7 @@ describe("international send and receipt handling", () => {
     const body = JSON.parse(opts.body);
     expect(body.messages[0]).toMatchObject({ from: "XELLVIO", destinations: [{ to: "447542683958", messageId: "xlv-ib-msg-1" }] });
     expect(verifyInfobipWebhookToken(new URL(body.messages[0].notifyUrl).searchParams.get("token"))).toBe(true);
-    expect(opts.redirect).toBe("error");
+    expect(opts.redirect).toBe("manual");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

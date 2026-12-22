@@ -42,7 +42,8 @@ export const checkIntlNumberAvailability = createServerFn({ method: "POST" })
     const m = await import("./intl-numbers.server");
     try {
       return await m.intlNumberAvailability(data.country);
-    } catch {
+    } catch (e) {
+      console.error("[intl-number] availability check threw", e instanceof Error ? `${e.name}: ${e.message}` : "unknown");
       return { available: false, reason: "Could not check availability right now. Please try again in a minute." };
     }
   });

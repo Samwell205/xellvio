@@ -31,7 +31,7 @@ export const Route = createFileRoute("/m/$messageId")({
         if (src.protocol !== "https:") return new Response("Not found", { status: 404 });
         try {
           const upstream = await fetch(src.toString(), {
-            redirect: "error",
+            redirect: "manual",
             signal: AbortSignal.timeout(10_000),
           });
           const type = upstream.headers.get("content-type") ?? "";

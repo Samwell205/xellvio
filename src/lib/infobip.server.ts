@@ -92,7 +92,7 @@ export async function sendViaInfobip(opts: {
     method: "POST",
     headers: { Authorization: `App ${process.env.INFOBIP_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messages: [message] }),
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(opts.timeoutMs ?? 10000),
   });
   const j: any = await res.json().catch(() => ({}));
@@ -119,7 +119,7 @@ export async function getInfobipReceipt(id: string, boundedDispatch = false): Pr
   const base = await apiBase();
   const res = await fetch(`${base}/sms/1/logs?messageId=${encodeURIComponent(id)}&limit=1`, {
     headers: { Authorization: `App ${process.env.INFOBIP_API_KEY}` },
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(boundedDispatch ? 2500 : 8000),
   });
   if (!res.ok) throw new Error("Delivery receipt is not available on the configured connections.");

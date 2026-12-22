@@ -14,7 +14,7 @@ async function call(path: string, init: { method?: string; body?: unknown; timeo
       ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
     },
     ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(init.timeoutMs ?? 15000),
   });
   const json: any = await res.json().catch(() => ({}));
