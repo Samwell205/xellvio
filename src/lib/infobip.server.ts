@@ -4,6 +4,8 @@
 import { createHmac, timingSafeEqual } from "crypto";
 
 let cachedBase: string | null = null;
+// The address exactly as saved by the owner; the access key belongs to it.
+let configuredBase: string | null = null;
 
 export function infobipConfigured(): boolean {
   return Boolean(process.env.INFOBIP_API_KEY && process.env.INFOBIP_BASE_URL);
@@ -53,6 +55,7 @@ async function apiBase(): Promise<string> {
   };
   raw = validBase(raw);
   cachedBase = raw;
+  configuredBase = raw;
   try {
     const res = await fetch(raw, { redirect: "manual", signal: AbortSignal.timeout(5000) });
     if (res.status >= 300 && res.status < 400) {
@@ -88,20 +91,30 @@ export async function sendViaInfobip(opts: {
   // A two-way number is sent as digits; a sender name is sent as typed.
   if (opts.senderId) message.from = /^\+\d{7,15}$/.test(opts.senderId) ? opts.senderId.slice(1) : opts.senderId;
   if (opts.callbackData) message.callbackData = opts.callbackData;
-  const res = await fetch(`${base}/sms/2/text/advanced`, {
+  const post = (host: string) => fetch(`${host}/sms/2/text/advanced`, {
     method: "POST",
-    headers: { Authorization: `App ${process.env.INFOBIP_API_KEY}`, "Content-Type": "application/json" },
+    headers: { Authorization: `App ${String(process.env.INFOBIP_API_KEY ?? "").trim()}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messages: [message] }),
     redirect: "manual",
     signal: AbortSignal.timeout(opts.timeoutMs ?? 10000),
   });
+  let res = await post(base);
+  // A sign-in refusal means nothing was sent. When the address was swapped for
+  // a redirect target, the key belongs to the saved address: use that instead.
+  if (res.status === 401 && configuredBase && configuredBase !== base) {
+    console.error("[infobip] sign-in refused on redirected address; using the saved address", new URL(base).hostname);
+    cachedBase = configuredBase;
+    res = await post(configuredBase);
+  }
   const j: any = await res.json().catch(() => ({}));
   const m = Array.isArray(j?.messages) ? j.messages[0] : null;
   const group = String(m?.status?.groupName ?? "").toUpperCase();
   const refused = !res.ok || !m?.messageId || group === "REJECTED" || group === "UNDELIVERABLE";
   if (refused) {
     const detail = String(m?.status?.description ?? j?.requestError?.serviceException?.text ?? "").slice(0, 200);
-    console.error("[infobip] send refused", res.status, m?.status?.id ?? j?.requestError?.serviceException?.messageId, detail);
+    const usedHost = new URL(cachedBase ?? base).hostname;
+    console.error("[infobip] send refused", res.status, m?.status?.id ?? j?.requestError?.serviceException?.messageId, detail,
+      "host", usedHost.replace(/^[^.]+/, (x) => `${x.slice(0, 3)}…`), "redirected", Boolean(configuredBase && configuredBase !== base));
     const error: any = new Error("Message was not accepted for delivery. Please contact support.");
     error.telnyxCode = res.status === 429 ? "10011" : `IB_${m?.status?.id ?? res.status}`;
     throw error;
