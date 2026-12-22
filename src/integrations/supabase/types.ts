@@ -6671,12 +6671,16 @@ export type Database = {
           campaign_id: string | null
           created_at: string
           id: string
+          kind: string
+          media_url: string | null
           message_text: string
+          requested_by: string | null
           resolved_at: string | null
           reviewer_id: string | null
           reviewer_note: string | null
           risk_score: number
           status: string
+          tenant_note: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -6687,12 +6691,16 @@ export type Database = {
           campaign_id?: string | null
           created_at?: string
           id?: string
+          kind?: string
+          media_url?: string | null
           message_text: string
+          requested_by?: string | null
           resolved_at?: string | null
           reviewer_id?: string | null
           reviewer_note?: string | null
           risk_score: number
           status?: string
+          tenant_note?: string | null
           updated_at?: string
         }
         Update: {
@@ -6702,12 +6710,16 @@ export type Database = {
           campaign_id?: string | null
           created_at?: string
           id?: string
+          kind?: string
+          media_url?: string | null
           message_text?: string
+          requested_by?: string | null
           resolved_at?: string | null
           reviewer_id?: string | null
           reviewer_note?: string | null
           risk_score?: number
           status?: string
+          tenant_note?: string | null
           updated_at?: string
         }
         Relationships: [

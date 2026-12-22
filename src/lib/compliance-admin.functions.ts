@@ -58,7 +58,7 @@ export const adminListReviewQueue = createServerFn({ method: "GET" })
     let q = supabaseAdmin
       .from("review_queue")
       .select(
-        "id, account_id, campaign_id, message_text, risk_score, blocked_reasons, status, reviewer_note, auto_approve_at, created_at, resolved_at",
+        "id, account_id, campaign_id, message_text, risk_score, blocked_reasons, status, reviewer_note, auto_approve_at, created_at, resolved_at, kind, tenant_note, media_url",
       )
       .order("created_at", { ascending: false })
       .limit(200);
@@ -90,10 +90,20 @@ export const adminResolveReview = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("review_queue")
-      .select("id, campaign_id, status")
+      .select("id, campaign_id, status, kind")
       .eq("id", data.reviewId)
       .maybeSingle();
     if (!row) throw new Error("Review entry not found");
+    if (row.kind === "appeal") {
+      // A business asked for a second look at a blocked campaign.
+      const { resolveCampaignAppeal } = await import("./content-appeal.server");
+      return await resolveCampaignAppeal(supabaseAdmin, {
+        reviewId: data.reviewId,
+        action: data.action,
+        note: data.note ?? null,
+        reviewerId: context.userId,
+      });
+    }
     if (row.status !== "pending") throw new Error("Review already resolved");
 
     await supabaseAdmin

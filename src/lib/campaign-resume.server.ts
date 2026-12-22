@@ -39,7 +39,7 @@ export async function checkedResumeCampaign(
   screen?: ScreenFn,
 ): Promise<ResumeOutcome> {
   const { data: live, error } = await db.from("campaigns")
-    .select("id, account_id, status, message_body, name, paused_reason").eq("id", input.campaignId).maybeSingle();
+    .select("id, account_id, status, message_body, media_url, name, paused_reason").eq("id", input.campaignId).maybeSingle();
   if (error) return { ok: false, code: "read_failed", message: "Could not read this campaign, so it stays paused." };
   if (!live) return { ok: false, code: "not_found", message: "Campaign not found." };
   if (live.account_id !== input.expectedAccountId) return { ok: false, code: "wrong_account", message: "That campaign doesn't belong to this account." };
@@ -78,7 +78,9 @@ export async function checkedResumeCampaign(
   let result: { action: string; blockedReasons?: string[] };
   try {
     const fn = screen ?? (await import("./content-screening.server")).screenMessageContent;
-    result = await fn(live.message_body, live.account_id, { campaignId: live.id, context: "campaign_resume", skipReviewQueue: true });
+    // A message an admin approved after review is not screened (or warned) again.
+    const { campaignContentApproved } = await import("./content-appeal.server");
+    result = (await campaignContentApproved(db, live)) ? { action: "passed" } : await fn(live.message_body, live.account_id, { campaignId: live.id, context: "campaign_resume", skipReviewQueue: true });
   } catch {
     return { ok: false, code: "screen_unavailable", message: "The content check is unavailable right now, so the campaign stays paused. Try again shortly." };
   }

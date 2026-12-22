@@ -806,9 +806,10 @@ function NewCampaignPage() {
         });
         if (!scan.allowed) {
           // Save as blocked so user sees it in their list, then stop
-          await persistCampaign("blocked_content", outgoingBody);
-          toast.error(`Blocked: ${scan.reason ?? "Content violates platform policy."}`);
-          navigate({ to: "/app/campaigns" });
+          const blockedId = await persistCampaign("blocked_content", outgoingBody);
+          toast.error(`Blocked: ${scan.reason ?? "Content violates platform policy."} You can send it to our team for review.`);
+          if (blockedId) navigate({ to: "/app/campaigns/$id", params: { id: blockedId } });
+          else navigate({ to: "/app/campaigns" });
           return;
         }
       }

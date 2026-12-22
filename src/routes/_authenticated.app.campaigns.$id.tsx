@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ContentReviewCard } from "@/components/ContentReviewCard";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Table,
@@ -1015,6 +1016,10 @@ function CampaignReport() {
             </div>
           </div>
         </div>
+      )}
+
+      {c.status === "blocked_content" && (
+        <ContentReviewCard campaignId={c.id} reason={c.paused_reason} />
       )}
 
       <ProgressPanel

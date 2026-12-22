@@ -562,13 +562,20 @@ export async function sendMessage(opts: {
    */
   idempotencyKey?: string;
   boundedDispatch?: boolean;
+  /**
+   * The campaign template an admin approved after a content review. Only the
+   * dispatcher sets it, from a server-owned approval of that exact message.
+   */
+  adminApprovedTemplate?: string;
 }): Promise<SendMessageResult> {
   {
     // Last line of defence on EVERY send path: prohibited content never
     // reaches the carrier, and the workspace is suspended immediately.
-    const { keywordScan } = await import("./content-scanner");
+    const { keywordScan, approvedTemplateCovers } = await import("./content-scanner");
     const scan = keywordScan(String(opts.text ?? ""));
-    if (scan.confidence === "keyword" && !scan.allowed) {
+    const approved = typeof opts.adminApprovedTemplate === "string"
+      && approvedTemplateCovers(opts.adminApprovedTemplate, String(opts.text ?? ""));
+    if (scan.confidence === "keyword" && !scan.allowed && !approved) {
       if (opts.accountId) {
         try {
           const { suspendTenantSending } = await import("./tenant-suspension.server");

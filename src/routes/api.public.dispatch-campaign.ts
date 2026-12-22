@@ -486,7 +486,7 @@ async function sendOneMessage(
     // A contact's own name/fields can match a blocked phrase even though the
     // screened template is clean. Skip just that recipient and flag it,
     // instead of letting the send-time check suspend the whole account.
-    if (typeof campaign.message_body === "string" && isPersonalizationOnlyBlock(campaign.message_body, messageBody)) {
+    if (typeof campaign.message_body === "string" && isPersonalizationOnlyBlock(campaign.message_body, messageBody, campaign.__adminApproved === true)) {
       await recordStatus(supabaseAdmin, sink, m.id, {
         status: "failed",
         error_code: "personalization_flagged",
@@ -503,6 +503,8 @@ async function sendOneMessage(
       { userId: campaign.account_id, messagingProfileId },
       () => sendMessage({
         accountId: campaign.account_id,
+        ...(campaign.__adminApproved === true && typeof campaign.message_body === "string"
+          ? { adminApprovedTemplate: campaign.message_body } : {}),
         boundedDispatch:true,
         to: m.phone_e164,
         text: messageBody,
@@ -721,8 +723,13 @@ async function beginCampaignIfNeeded(
   campaign = live.campaign;
 
   // ── Legacy fast keyword scan (kept for backwards compat with the badge).
+  // An admin who reviewed this exact message after it was blocked has the
+  // final word on its content; every other safeguard below still applies.
+  const { campaignContentApproved } = await import("@/lib/content-appeal.server");
+  const adminApproved = await campaignContentApproved(supabaseAdmin, campaign);
+
   const preScan = keywordScan(campaign.message_body ?? "");
-  if (!preScan.allowed) {
+  if (!adminApproved && !preScan.allowed) {
     await guard.updateIfDispatchable(supabaseAdmin, campaign.id, { status: "blocked_content", paused_reason: preScan.reason });
     await flagAccountForReview(supabaseAdmin, campaign.account_id, "content_violation_dispatch", preScan.reason ?? "");
     return { ok: false, reason: "blocked_content" };
@@ -744,11 +751,13 @@ async function beginCampaignIfNeeded(
   //    volume anomaly, sized against the TOTAL eligible count, not a batch).
   //    Per-recipient frequency cap runs later in sendOneMessage.
   const { screenMessageContent } = await import("@/lib/content-screening.server");
-  const screen = await screenMessageContent(campaign.message_body ?? "", campaign.account_id, {
-    campaignId: campaign.id,
-    plannedRecipients: firstBatchRecipients,
-    context: "campaign_plan",
-  });
+  const screen = adminApproved
+    ? { action: "passed" as "passed" | "blocked" | "held_for_review", riskScore: 0, blockedReasons: [] as string[] }
+    : await screenMessageContent(campaign.message_body ?? "", campaign.account_id, {
+        campaignId: campaign.id,
+        plannedRecipients: firstBatchRecipients,
+        context: "campaign_plan",
+      });
   if (screen.action === "blocked") {
     await guard.updateIfDispatchable(supabaseAdmin, campaign.id, {
         status: "blocked_content",
@@ -890,7 +899,7 @@ async function planCampaign(
 
   for (const r of enriched) {
     const messageId = crypto.randomUUID();
-    const blocked = personalizationPlanningPatch(campaign.message_body, r.body);
+    const blocked = personalizationPlanningPatch(campaign.message_body, r.body, campaign.__adminApproved === true);
     if (blocked) {
       // Built through the shared row builder so a skipped contact carries every
       // column the queued rows do; a missing column would be written as NULL
@@ -1199,6 +1208,10 @@ async function processCampaign(
   supabaseAdmin: any, campaign: any, rates: Rate[], sender: Sender,
   limits?: { perTick: number; concurrency: number; deadlineAt?: number },
 ): Promise<any> {
+  // Read once per pass: did an admin approve this exact message after review?
+  // Planning and each send use it so approved wording is not blocked again.
+  campaign.__adminApproved = await (await import("@/lib/content-appeal.server"))
+    .campaignContentApproved(supabaseAdmin, campaign);
   const { count: existing } = await supabaseAdmin
     .from("messages").select("id", { count: "exact", head: true }).eq("campaign_id", campaign.id);
   const isFirstBatch = (existing ?? 0) === 0;

@@ -561,6 +561,13 @@
       "when": 1797927020143,
       "tag": "0079_international_two_way_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797932029517,
+      "tag": "0080_campaign_content_review_requests",
+      "breakpoints": true
     }
   ]
 }

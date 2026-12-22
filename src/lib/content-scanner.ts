@@ -278,16 +278,31 @@ export function keywordScan(text: string): ScanResult {
  * "… Concealed Carry Training"). Only that recipient should be skipped;
  * the template's own content was already screened.
  */
-export function isPersonalizationOnlyBlock(template: string, rendered: string): boolean {
-  const t = keywordScan(template);
-  if (t.confidence === "keyword" && !t.allowed) return false;
+export function isPersonalizationOnlyBlock(template: string, rendered: string, templateApproved = false): boolean {
   const r = keywordScan(rendered);
-  return r.confidence === "keyword" && !r.allowed;
+  if (!(r.confidence === "keyword" && !r.allowed)) return false;
+  const t = keywordScan(template);
+  if (!(t.confidence === "keyword" && !t.allowed)) return true;
+  // An admin approved this template's own wording; a different restricted
+  // category can then only have come from the contact's saved details.
+  return templateApproved && t.category !== r.category;
+}
+
+/**
+ * Send-time backstop for a template an admin approved after review: the text
+ * may go out when it is clean, or when its only restricted wording is the
+ * approved template's own. Anything a contact's details added is refused.
+ */
+export function approvedTemplateCovers(template: string, rendered: string): boolean {
+  const r = keywordScan(rendered);
+  if (!(r.confidence === "keyword" && !r.allowed)) return true;
+  const t = keywordScan(template);
+  return t.confidence === "keyword" && !t.allowed && t.category === r.category;
 }
 
 /** Planning must discard blocked personalization before a paid claim exists. */
-export function personalizationPlanningPatch(template: string, rendered: string) {
-  return isPersonalizationOnlyBlock(template, rendered)
+export function personalizationPlanningPatch(template: string, rendered: string, templateApproved = false) {
+  return isPersonalizationOnlyBlock(template, rendered, templateApproved)
     ? { status: "skipped", error_code: "personalization_flagged", failure_reason: "Skipped before charging: this contact's saved details contain restricted wording. Edit the contact and retry." }
     : null;
 }

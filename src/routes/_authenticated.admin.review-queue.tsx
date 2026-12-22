@@ -39,7 +39,7 @@ function ReviewQueuePage() {
     onSuccess: (_r, v) => {
       qc.invalidateQueries({ queryKey: ["review-queue"] });
       toast.success(
-        v.action === "approve" ? "Approved — send resumed" : "Rejected — campaign blocked",
+        v.action === "approve" ? "Approved — sending now" : "Rejected — campaign blocked",
       );
     },
     onError: (e: Error) => toast.error(e.message),
@@ -52,9 +52,9 @@ function ReviewQueuePage() {
       <div>
         <h1 className="text-2xl font-extrabold">Compliance review queue</h1>
         <p className="text-sm text-muted-foreground">
-          Borderline messages holding for admin approval. Pending items never auto-approve. Messages
-          blocked outright for prohibited content, and account sending holds, are not listed here —
-          lift account holds from Tenant accounts.
+          Borderline messages holding for admin approval, and blocked campaigns a business asked you to
+          review. Pending items never auto-approve; an approved campaign is sent immediately. Account
+          sending holds are not listed here — lift them from Tenant accounts.
         </p>
       </div>
       <div className="flex gap-2">
@@ -87,6 +87,7 @@ function ReviewQueuePage() {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{r.tenant_label}</span>
+                      {r.kind === "appeal" && <Badge>Review requested by business</Badge>}
                       <Badge variant={r.risk_score >= 70 ? "destructive" : "secondary"}>
                         Risk {r.risk_score}/100
                       </Badge>
@@ -120,6 +121,17 @@ function ReviewQueuePage() {
                 <div className="rounded-md bg-muted/40 p-3 text-sm whitespace-pre-wrap">
                   {r.message_text}
                 </div>
+                {r.kind === "appeal" && r.tenant_note && (
+                  <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+                    <div className="text-xs font-semibold text-muted-foreground mb-1">Business explanation</div>
+                    <div className="whitespace-pre-wrap">{r.tenant_note}</div>
+                  </div>
+                )}
+                {r.kind === "appeal" && r.media_url && (
+                  <a href={r.media_url} target="_blank" rel="noreferrer" className="text-xs underline text-muted-foreground">
+                    View attached picture
+                  </a>
+                )}
                 {reasons.length > 0 && (
                   <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-5">
                     {reasons.map((x: any, i: number) => (
@@ -158,7 +170,7 @@ function ReviewQueuePage() {
                         disabled={resolve.isPending}
                       >
                         <CheckCircle2 className="size-4 mr-1.5" />
-                        Approve & resume send
+                        {r.kind === "appeal" ? "Approve & send now" : "Approve & resume send"}
                       </Button>
                     </div>
                   </div>
