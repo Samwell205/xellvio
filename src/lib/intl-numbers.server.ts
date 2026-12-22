@@ -41,19 +41,25 @@ export function countryOfNumber(e164: string): string | null {
   return parsePhoneNumberFromString(String(e164 ?? ""))?.country ?? null;
 }
 
-const numberCache = new Map<string, { at: number; value: string | null }>();
-/** The business's paid-up two-way number for a country, remembered for 30 seconds. */
-export async function usableIntlNumber(accountId: string, country: string): Promise<string | null> {
+type HeldNumber = { phone: string; usable: boolean };
+const numberCache = new Map<string, { at: number; value: HeldNumber | null }>();
+/** The business's two-way number for a country and whether its fee is paid, remembered for 30 seconds. */
+async function heldIntlNumber(accountId: string, country: string): Promise<HeldNumber | null> {
   const key = `${accountId}:${country}`;
   const hit = numberCache.get(key);
   if (hit && Date.now() - hit.at < 30_000) return hit.value;
   const { data, error } = await (await db()).from("intl_numbers")
     .select("phone_number,status,billing_status").eq("account_id", accountId).eq("country_code", country).eq("status", "active").maybeSingle();
   if (error) throw new Error(error.message);
-  const value = data && intlNumberUsable(data) ? String(data.phone_number) : null;
+  const value = data?.phone_number ? { phone: String(data.phone_number), usable: intlNumberUsable(data) } : null;
   if (numberCache.size > 500) numberCache.clear();
   numberCache.set(key, { at: Date.now(), value });
   return value;
+}
+
+export async function usableIntlNumber(accountId: string, country: string): Promise<string | null> {
+  const held = await heldIntlNumber(accountId, country);
+  return held?.usable ? held.phone : null;
 }
 
 /**
@@ -61,7 +67,7 @@ export async function usableIntlNumber(accountId: string, country: string): Prom
  * before the carrier is called, and a paid-up two-way number replaces the
  * sender name so customers can reply.
  */
-export async function intlSendPlan(accountId: string | undefined, to: string): Promise<{ restricted: boolean; from: string | null }> {
+export async function intlSendPlan(accountId: string | undefined, to: string, requestedFrom?: string): Promise<{ restricted: boolean; unpaid: boolean; from: string | null }> {
   const country = countryOfNumber(to);
   const restricted = await restrictedCountries();
   if (!country) {
@@ -71,12 +77,15 @@ export async function intlSendPlan(accountId: string | undefined, to: string): P
     const blocked = Boolean(code) && code !== "1" && restricted.some((cc) => {
       try { return getCountryCallingCode(cc as CountryCode) === code; } catch { return false; }
     });
-    return { restricted: blocked, from: null };
+    return { restricted: blocked, unpaid: false, from: null };
   }
-  if (restricted.includes(country)) return { restricted: true, from: null };
-  if (!accountId) return { restricted: false, from: null };
-  const from = await usableIntlNumber(accountId, country).catch(() => null);
-  return { restricted: false, from };
+  if (restricted.includes(country)) return { restricted: true, unpaid: false, from: null };
+  if (!accountId) return { restricted: false, unpaid: false, from: null };
+  const held = await heldIntlNumber(accountId, country).catch(() => null);
+  if (held?.usable) return { restricted: false, unpaid: false, from: held.phone };
+  // An unpaid number never sends: with a saved sender name the message goes
+  // one-way, but when the number itself is the only sender it is refused.
+  return { restricted: false, unpaid: Boolean(held && requestedFrom === held.phone), from: null };
 }
 
 async function alertAdmins(title: string, body: string) {

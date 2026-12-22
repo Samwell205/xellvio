@@ -624,12 +624,17 @@ export async function sendMessage(opts: {
     // Restricted countries are refused before the carrier is called; a paid-up
     // two-way number replaces the sender name so customers can reply.
     const { intlSendPlan } = await import("./intl-numbers.server");
-    const plan = await intlSendPlan(opts.accountId, to);
+    const plan = await intlSendPlan(opts.accountId, to, opts.from);
     if (plan.restricted) {
       const { RESTRICTED_COUNTRY_MESSAGE } = await import("./intl-numbers-rules");
       const blocked: any = new Error(RESTRICTED_COUNTRY_MESSAGE);
       blocked.telnyxCode = "XLV_COUNTRY_RESTRICTED";
       throw blocked;
+    }
+    if (plan.unpaid) {
+      const unpaid: any = new Error("The monthly fee for your two-way number is unpaid. Add credit to send from it again.");
+      unpaid.telnyxCode = "XLV_NUMBER_FEE";
+      throw unpaid;
     }
     const intlFrom = plan.from ?? opts.from;
     if (!intlFrom) throw new Error("No international sender is set up for this business.");

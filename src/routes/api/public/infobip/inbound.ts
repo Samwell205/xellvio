@@ -34,9 +34,10 @@ export const Route = createFileRoute("/api/public/infobip/inbound")({
           const from = e164(r.from);
           const to = e164(r.to);
           if (!/^\+[1-9]\d{6,14}$/.test(from) || !/^\+[1-9]\d{6,14}$/.test(to)) continue;
-          // Only numbers a business currently holds and has paid for receive replies.
+          // Any number a business still holds receives replies, paid or not, so
+          // an opt-out is never lost.
           const { data: owner } = await (supabaseAdmin as any).from("intl_numbers").select("id")
-            .eq("phone_number", to).eq("status", "active").eq("billing_status", "current").maybeSingle();
+            .eq("phone_number", to).eq("status", "active").maybeSingle();
           if (!owner) continue;
           const when = r.receivedAt ? new Date(r.receivedAt) : new Date();
           await handleTelnyxInboundMessage({

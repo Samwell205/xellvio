@@ -63,6 +63,13 @@ describe("international sending: restricted countries and two-way numbers", () =
     expect(state.send.mock.calls[0]?.[0]).toMatchObject({ senderId: "BRAND" });
   });
 
+  it("refuses to send from the number itself while its fee is unpaid", async () => {
+    state.number = { phone_number: "+3197010240139", status: "active", billing_status: "past_due" };
+    const { sendMessage } = await import("./telnyx.server");
+    await expect(sendMessage({ accountId: "acct", from: "+3197010240139", to: "+31612345678", text: "Hello" })).rejects.toThrow(/monthly fee/);
+    expect(state.send).not.toHaveBeenCalled();
+  });
+
   it("allows a country again once the admin removes it from the restricted list", async () => {
     state.restricted = [];
     const { sendMessage } = await import("./telnyx.server");
