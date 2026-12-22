@@ -1,11 +1,13 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Loader2, ShieldOff, ShieldCheck, Ban, PlayCircle, Wand2, Link2 } from "lucide-react";
+import { Loader2, ShieldOff, ShieldCheck, Ban, PlayCircle, Wand2, Link2, Users, MoreHorizontal } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { adminSetSuspension } from "@/lib/account.functions";
 import {
@@ -16,7 +18,7 @@ import { adminBackfillProvisioning } from "@/lib/provision-account.functions";
 import { adminSetClickDomain } from "@/lib/click-domain.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/accounts")({
-  head: () => ({ meta: [{ title: "Tenant accounts — Admin" }] }),
+  head: () => ({ meta: [{ title: "Tenant accounts · Xellvio Admin" }, { name: "description", content: "Manage Xellvio business accounts and sending access." }, { property: "og:title", content: "Tenant accounts · Xellvio Admin" }, { property: "og:description", content: "Manage business accounts and sending access." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   beforeLoad: async () => {
     const { data, error } = await supabase.rpc("has_role", { _role: "admin" });
     if (error || data !== true) throw redirect({ to: "/app" });
@@ -61,8 +63,8 @@ function AdminAccountsPage() {
       qc.invalidateQueries({ queryKey: ["admin", "accounts"] });
       toast.success(
         r.telnyxOk
-          ? "Sending paused (Telnyx profile disabled)"
-          : `Sending paused locally — Telnyx: ${r.telnyxError ?? "err"}`,
+          ? "Sending paused"
+          : "Sending paused. The connection could not be disabled; check the account before restoring sending.",
       );
     },
     onError: (e: Error) => toast.error(e.message),
@@ -102,17 +104,15 @@ function AdminAccountsPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold">Tenant accounts</h1>
-          <p className="text-sm text-muted-foreground">All customer accounts on the platform.</p>
-        </div>
+    <div className="admin-data-page space-y-7">
+      <AdminPageHeading eyebrow="Business directory" title="Tenant accounts" icon={Users}
+        description="Your businesses, their account health and sending access. Keep everyday details in view and account controls close at hand."
+        action={
         <Button
           variant="outline"
           onClick={() => backfill.mutate()}
           disabled={backfill.isPending}
-          title="Create Telnyx Messaging Profiles for any accounts that don't have one yet"
+          title="Complete messaging setup for accounts that still need it"
         >
           {backfill.isPending ? (
             <Loader2 className="size-4 animate-spin mr-2" />
@@ -121,20 +121,20 @@ function AdminAccountsPage() {
           )}
           Backfill provisioning
         </Button>
-      </div>
+        } />
 
       {accounts.isLoading ? (
         <div className="flex items-center justify-center h-32">
           <Loader2 className="size-6 animate-spin" />
         </div>
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden rounded-2xl">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4"><h2 className="text-sm font-semibold">Business directory</h2><span className="text-xs text-muted-foreground">{(accounts.data ?? []).length} accounts loaded</span></div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[800px] text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="p-3">Business</th>
-                  <th className="p-3">Email</th>
                   <th className="p-3">Status</th>
                   <th className="p-3">Location</th>
                   <th className="p-3">Link domain</th>
@@ -149,11 +149,10 @@ function AdminAccountsPage() {
                   const suspended = a.onboarding_status === "suspended";
                   const sendingPaused = !!(a as any).sending_suspended_at;
                   return (
-                    <tr key={a.id} className="border-t">
-                      <td className="p-3 font-medium">
-                        {a.legal_business_name || a.company || "—"}
+                    <tr key={a.id} className="border-t align-top transition-colors hover:bg-muted/30">
+                      <td className="p-3 max-w-64">
+                        <div className="flex items-start gap-3"><div className="grid size-9 shrink-0 place-items-center rounded-xl bg-admin-signal-soft text-sm font-semibold text-admin-signal">{(a.legal_business_name || a.company || a.email || "?").slice(0, 1).toUpperCase()}</div><div className="min-w-0"><div className="font-medium break-words">{a.legal_business_name || a.company || "Unnamed business"}</div><div className="mt-1 break-all text-xs text-muted-foreground">{a.email}</div></div></div>
                       </td>
-                      <td className="p-3 text-muted-foreground">{a.email}</td>
                       <td className="p-3">
                         <div className="flex flex-col gap-1">
                           <Badge
@@ -211,7 +210,9 @@ function AdminAccountsPage() {
                         {new Date(a.created_at).toLocaleDateString()}
                       </td>
                       <td className="p-3 text-right">
-                        <div className="flex gap-2 justify-end flex-wrap">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild><Button variant="outline" size="sm" aria-label={`Manage ${a.email}`}><MoreHorizontal className="mr-2 size-4" />Manage</Button></DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-64 p-2"><div className="flex flex-col gap-2">
                           {sendingPaused ? (
                             <Button
                               size="sm"
@@ -235,7 +236,7 @@ function AdminAccountsPage() {
                                 killSwitch.mutate({ id: a.id, reason: reason.trim() });
                               }}
                               disabled={killSwitch.isPending}
-                              title="Immediately disable this tenant's Telnyx Messaging Profile"
+                              title="Immediately pause this business’s sending"
                             >
                               <Ban className="size-3.5 mr-1.5" />
                               Kill sending
@@ -276,14 +277,15 @@ function AdminAccountsPage() {
                               </>
                             )}
                           </Button>
-                        </div>
+                        </div></DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   );
                 })}
                 {(accounts.data ?? []).length === 0 && (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-muted-foreground">
+                    <td colSpan={7} className="p-8 text-center text-muted-foreground">
                       No accounts yet.
                     </td>
                   </tr>

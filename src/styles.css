@@ -489,3 +489,28 @@ body:has(.marketing-nav) .legal-prose :is(h1,h2,h3) { letter-spacing: 0; scroll-
   .blog-article-title { font-size: 2rem; }
   .blog-article-toc { max-height: 260px; overflow-y: auto; }
 }
+
+/* Scoped operational pages: keep dense data readable without changing the shell. */
+.admin-data-page { min-width: 0; }
+.admin-data-page table { border-collapse: collapse; }
+.admin-data-page table th {
+  padding: 1rem 1.25rem;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.admin-data-page table td { padding: 1.125rem 1.25rem; }
+.admin-data-page table tbody tr { border-color: var(--border); }
+.admin-data-page table tbody tr:last-child td { border-bottom: 0; }
+.admin-data-page [data-slot="card"] { box-shadow: var(--admin-shadow); }
+@media (max-width: 639px) {
+  .admin-data-page table th, .admin-data-page table td { padding: .875rem 1rem; }
+}
+
+.admin-campaign-page table th, .admin-campaign-page table td { padding: 1rem .625rem; }
+.admin-data-page [aria-label="Review status"] button[aria-pressed="false"] { color: var(--foreground); }
+.admin-data-page table th:last-child, .admin-data-page table td:last-child { position: sticky; right: 0; background: var(--card); }
+.admin-data-page table th:last-child { background: var(--muted); }

@@ -14,6 +14,7 @@ import {
   adminSendRecoveryNotice,
   adminUpdateRecoveryCase,
 } from "@/lib/reconciliation-recovery.functions";
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,17 +65,17 @@ function Stat({
   tone?: "good" | "bad";
 }) {
   return (
-    <div className="border-t-2 border-primary/30 bg-card px-4 py-5 min-h-36">
+    <div className="admin-metric rounded-2xl border border-border bg-card px-5 py-6 min-h-44">
       <div>
         <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
         <div
-          className={`text-2xl font-semibold mt-1 ${
+          className={`text-3xl font-semibold mt-3 tabular-nums tracking-tight ${
             tone === "good" ? "text-success" : tone === "bad" ? "text-destructive" : ""
           }`}
         >
           {value}
         </div>
-        {hint && <div className="text-xs text-muted-foreground mt-1 leading-snug">{hint}</div>}
+        {hint && <div className="text-xs text-muted-foreground mt-3 leading-relaxed">{hint}</div>}
       </div>
     </div>
   );
@@ -161,7 +162,7 @@ function FinancePage() {
     URL.revokeObjectURL(url);
   };
 
-  if (isLoading || error) return <div className="space-y-6"><div className="border-b pb-5"><h1 className="text-3xl font-semibold">Finance analysis</h1><p className="mt-2 text-sm text-muted-foreground">Payments, balances and sending performance</p></div>{error ? <div role="alert" className="space-y-3"><p className="text-destructive">Finance totals could not be loaded.</p><Button variant="outline" onClick={() => queryClient.invalidateQueries({ queryKey: ["admin-finance"] })}>Try again</Button></div> : <><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0,1,2,3].map(i => <Skeleton key={i} className="h-36 rounded-md" />)}</div><Skeleton className="h-80 w-full rounded-md" /></>}</div>;
+  if (isLoading || error) return <div className="space-y-6"><div className="border-b pb-5"><h1 className="text-3xl font-semibold">Finance analysis</h1><p className="mt-2 text-sm text-muted-foreground">Payments, balances and sending performance</p></div>{error ? <div role="alert" className="space-y-4"><p className="text-destructive">Finance totals could not be loaded.</p><Button variant="outline" onClick={() => queryClient.invalidateQueries({ queryKey: ["admin-finance"] })}>Try again</Button></div> : <><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0,1,2,3].map(i => <Skeleton key={i} className="h-36 rounded-md" />)}</div><Skeleton className="h-80 w-full rounded-md" /></>}</div>;
 
   const s: any = data?.summary ?? {};
   const mi = s.money_in ?? {};
@@ -223,24 +224,19 @@ function FinancePage() {
   );
 
   return (
-    <div className="space-y-7 max-w-[1400px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-5">
-        <div>
-          <div className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-primary"><BarChart3 className="size-4" /> Financial overview</div>
-          <h1 className="text-3xl font-semibold">Finance analysis</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            USD · Saved totals from {date((data as any)?.computedAt)}
-          </p>
-        </div>
+    <div className="admin-data-page space-y-7 max-w-[1400px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+      <AdminPageHeading eyebrow="Financial overview" title="Finance analysis" icon={BarChart3}
+        description={`Money in, money used and the position of your business. USD · Saved totals from ${date((data as any)?.computedAt)}`}
+        action={
         <Button variant="outline" size="sm" onClick={refreshAll} disabled={refreshing}>
           <RefreshCw className={`mr-2 size-4 ${refreshing ? "motion-safe:animate-spin" : ""}`} />
           {refreshing ? "Recalculating…" : "Recalculate now"}
         </Button>
-      </div>
+        } />
 
       {/* 1. Where the money is */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+      <section className="space-y-4">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           Account position
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -274,8 +270,8 @@ function FinancePage() {
       </section>
 
       {/* 2. How the money was used */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+      <section className="space-y-4">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           Sending performance
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -309,7 +305,7 @@ function FinancePage() {
           credit granted without a payment: {usd(grantedCredit)}
         </p>
         <p
-          className={`text-xs ${Math.abs(ledgerDrift) > 0.01 ? "text-destructive" : "text-muted-foreground"}`}
+          className={`rounded-xl border p-4 text-xs leading-relaxed ${Math.abs(ledgerDrift) > 0.01 ? "border-destructive/20 bg-destructive/5 text-destructive" : "border-border bg-card text-muted-foreground"}`}
         >
           Reconciliation check: wallet balances {usd(rec.wallet_total)} vs transaction ledger{" "}
           {usd(rec.ledger_total)} · drift {usd(ledgerDrift)}
@@ -320,7 +316,7 @@ function FinancePage() {
       </section>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <div className="overflow-x-auto border-b pb-2"><TabsList className="w-max justify-start">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card p-1"><TabsList className="w-max justify-start bg-transparent">
           <TabsTrigger value="tenants">Per tenant</TabsTrigger>
           <TabsTrigger value="funding">Funding history</TabsTrigger>
           <TabsTrigger value="daily">Daily timeline</TabsTrigger>

@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { AdminPageHeading } from "@/components/admin/AdminPageHeading";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Loader2, Megaphone, ExternalLink } from "lucide-react";
+import { Loader2, Megaphone, ExternalLink, Search, Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import { adminListCampaigns } from "@/lib/admin-campaigns.functions";
 import { formatUSD } from "@/lib/money";
 
 export const Route = createFileRoute("/_authenticated/admin/campaigns/")({
-  head: () => ({ meta: [{ title: "Campaigns — Admin" }] }),
+  head: () => ({ meta: [{ title: "Campaigns · Xellvio Admin" }, { name: "description", content: "Monitor Xellvio campaigns, delivery and sending costs." }, { property: "og:title", content: "Campaigns · Xellvio Admin" }, { property: "og:description", content: "Monitor campaigns and delivery." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminCampaignsPage,
 });
 
@@ -50,32 +51,30 @@ function AdminCampaignsPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold flex items-center gap-2">
-          <Megaphone className="size-6" /> Campaigns
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Every campaign a tenant sent. Click one to see full delivery report, per-country cost, and
-          failures.
-        </p>
-      </div>
+    <div className="admin-data-page admin-campaign-page space-y-7">
+      <AdminPageHeading eyebrow="Messaging operations" title="Campaigns" icon={Megaphone}
+        description="Follow every campaign from draft to delivery. Open a report for a closer look at results, costs and failures."
+        action={<div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs text-muted-foreground"><Radio className="size-4 text-admin-signal" />Updates every 30 seconds</div>} />
 
-      <Card className="p-3 flex flex-wrap gap-2 items-center">
+      <Card className="rounded-2xl p-4 flex flex-wrap gap-3 items-center">
+        <div className="relative w-full sm:w-72"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search campaign or tenant…"
-          className="max-w-xs"
+          aria-label="Search campaigns"
+          className="pl-9"
         />
+        </div>
         <div className="flex gap-1 flex-wrap">
           {statuses.map((s) => (
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`text-xs px-3 py-1 rounded-md border ${statusFilter === s ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted"}`}
+              aria-pressed={statusFilter === s}
+              className={`text-xs px-3 py-2 rounded-lg border ${statusFilter === s ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted"}`}
             >
-              {s}
+              {s === "blocked_content" ? "Content blocked" : s.charAt(0).toUpperCase() + s.slice(1)}
             </button>
           ))}
         </div>
@@ -90,9 +89,11 @@ function AdminCampaignsPage() {
           <Loader2 className="size-6 animate-spin" />
         </div>
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden rounded-2xl">
+          <div className="flex items-center justify-between border-b border-border px-5 py-4"><h2 className="text-sm font-semibold">Campaign activity</h2><span className="text-xs text-muted-foreground">{rows.length} campaigns shown</span></div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[850px] table-fixed text-sm">
+              <colgroup><col style={{width:"10%"}} /><col style={{width:"17%"}} /><col style={{width:"25%"}} /><col style={{width:"12%"}} /><col style={{width:"9%"}} /><col style={{width:"8%"}} /><col style={{width:"7%"}} /><col style={{width:"6%"}} /><col style={{width:"6%"}} /></colgroup>
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="p-3">When</th>
@@ -103,26 +104,23 @@ function AdminCampaignsPage() {
                   <th className="p-3 text-right">Delivered</th>
                   <th className="p-3 text-right">Failed</th>
                   <th className="p-3 text-right">Rate</th>
-                  <th className="p-3 text-right">Tenant spend</th>
-                  <th className="p-3 text-right">Carrier cost</th>
-                  <th className="p-3 text-right">Profit</th>
                   <th className="p-3"></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((c) => (
-                  <tr key={c.id} className="border-t align-top">
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                  <tr key={c.id} className="border-t align-top transition-colors hover:bg-muted/30">
+                    <td className="p-3 text-xs text-muted-foreground w-28">
                       {new Date(c.created_at).toLocaleString()}
                     </td>
                     <td className="p-3">
-                      <div className="font-medium">{c.account_label}</div>
-                      <div className="text-xs text-muted-foreground">{c.account_email}</div>
+                      <div className="font-medium truncate" title={c.account_label}>{c.account_label}</div>
+                      <div className="text-xs text-muted-foreground truncate" title={c.account_email}>{c.account_email}</div>
                     </td>
                     <td className="p-3 max-w-[280px]">
                       <div className="font-medium truncate flex items-center gap-1.5">
                         {c.is_mms && (
-                          <Badge className="bg-fuchsia-100 text-fuchsia-700 hover:bg-fuchsia-100 border-fuchsia-200 text-[10px] py-0 px-1.5">
+                          <Badge variant="secondary" className="text-[10px] py-0 px-1.5">
                             MMS
                           </Badge>
                         )}
@@ -140,12 +138,12 @@ function AdminCampaignsPage() {
                           </span>
                         )}
                         <span className="text-muted-foreground">
-                          Telnyx: {formatUSD(Number(c.carrier_cost ?? 0))}
+                          Carrier: {formatUSD(Number(c.carrier_cost ?? 0))}
                         </span>
                         <span
                           className={
                             Number(c.margin ?? 0) >= 0
-                              ? "text-emerald-600 font-semibold"
+                              ? "text-success font-semibold"
                               : "text-destructive font-semibold"
                           }
                         >
@@ -154,27 +152,16 @@ function AdminCampaignsPage() {
                       </div>
                     </td>
                     <td className="p-3">
-                      <Badge variant="outline">{c.status}</Badge>
+                      <Badge variant={c.status === "blocked_content" ? "destructive" : c.status === "sending" ? "default" : "outline"} className="whitespace-nowrap capitalize">{c.status.replaceAll("_", " ")}</Badge>
                     </td>
                     <td className="p-3 text-right tabular-nums">{c.total.toLocaleString()}</td>
-                    <td className="p-3 text-right tabular-nums text-emerald-600">
+                    <td className="p-3 text-right tabular-nums text-success">
                       {c.delivered.toLocaleString()}
                     </td>
                     <td className="p-3 text-right tabular-nums text-destructive">
                       {c.failed.toLocaleString()}
                     </td>
                     <td className="p-3 text-right tabular-nums">{c.delivery_rate}%</td>
-                    <td className="p-3 text-right tabular-nums">
-                      {formatUSD(Number(c.cost ?? 0))}
-                    </td>
-                    <td className="p-3 text-right tabular-nums text-muted-foreground">
-                      {formatUSD(Number(c.carrier_cost ?? 0))}
-                    </td>
-                    <td
-                      className={`p-3 text-right tabular-nums ${Number(c.margin ?? 0) >= 0 ? "text-emerald-600" : "text-destructive"}`}
-                    >
-                      {formatUSD(Number(c.margin ?? 0))}
-                    </td>
                     <td className="p-3">
                       <Link
                         to="/admin/campaigns/$id"
@@ -188,7 +175,7 @@ function AdminCampaignsPage() {
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={12} className="p-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="p-8 text-center text-muted-foreground">
                       No campaigns match.
                     </td>
                   </tr>

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Admin screen redesign
+- [x] Refresh review queue, tenant accounts, campaigns and finance presentation without changing operational rules.
+- [x] Check all four signed-in screens, review filters, account action menu and campaign search at 1280px/390px; review light/dark appearance checked. No approvals, sending, billing or account mutations performed.
+
 ## International one-way / two-way SMS
 - [x] One-way/two-way choice on Set up SMS; one-way sender name ready at once with honest neutral-name ("ServiceSMS") wording; registration no longer offered and no longer depends on the old international sub-account
 - [x] Two-way: automatic number purchase on the international route at $50 one-time + $30/month (only where our cost is lower), replies into Inbox, hourly SQL renewal, one unpaid notice, removal after 7 unpaid days; no refund code
