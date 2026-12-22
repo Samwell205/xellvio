@@ -169,15 +169,5 @@ export async function infobipSelfTest(): Promise<Record<string, number | string>
   await tryIt("get_headers_obj", { headers: new Headers({ authorization: `App ${key}` }) });
   await tryIt("post_empty", { method: "POST", headers: { Authorization: `App ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [] }), redirect: "manual" }, "/sms/2/text/advanced");
   await tryIt("no_auth", {});
-  try {
-    const r = await fetch("https://httpbin.org/headers", { headers: { Authorization: "App dummy-value-not-a-key", "X-Probe": "1" }, signal: AbortSignal.timeout(8000) });
-    const h: any = (await r.json().catch(() => ({})))?.headers ?? {};
-    out["echo_auth_header_arrived"] = String(h.Authorization === "App dummy-value-not-a-key");
-    out["echo_probe_arrived"] = String(h["X-Probe"] === "1");
-  } catch (e: any) { out["echo"] = `error:${String(e?.name ?? "x")}`; }
-  try {
-    const r = await fetch("https://api.ipify.org", { signal: AbortSignal.timeout(8000) });
-    out["egress_ip"] = (await r.text()).slice(0, 60);
-  } catch (e: any) { out["egress_ip"] = `error:${String(e?.name ?? "x")}`; }
   return out;
 }
