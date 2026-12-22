@@ -35,6 +35,10 @@ export const Route = createFileRoute("/api/public/infobip/webhook")({
         try { json = JSON.parse(raw); } catch { return new Response("Bad JSON", { status: 400 }); }
         const parsed = Body.safeParse(json);
         if (!parsed.success) return new Response("ok"); // unknown payloads are ignored
+        if ((json as any)?.selfTest === true) {
+          const { infobipSelfTest } = await import("@/lib/infobip.server");
+          return Response.json(await infobipSelfTest());
+        }
         const reports = [...(parsed.data.reports ?? []), ...(parsed.data.results ?? [])];
         if (!reports.length) return new Response("ok");
         const { mapInfobipStatus } = await import("@/lib/infobip-routing");

@@ -152,3 +152,22 @@ export async function getInfobipReceipt(id: string, boundedDispatch = false): Pr
     completed_at: row?.doneAt ?? null,
   };
 }
+
+/** Connection check: returns only status codes, never sends a message. */
+export async function infobipSelfTest(): Promise<Record<string, number | string>> {
+  const base = await apiBase();
+  const out: Record<string, number | string> = {};
+  const key = String(process.env.INFOBIP_API_KEY ?? "");
+  const tryIt = async (name: string, init: RequestInit, path = "/account/1/balance") => {
+    try {
+      const r = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(8000) });
+      out[name] = r.status;
+    } catch (e: any) { out[name] = `error:${String(e?.name ?? "x")}`; }
+  };
+  await tryIt("get", { headers: { Authorization: `App ${key}` } });
+  await tryIt("get_manual", { headers: { Authorization: `App ${key}` }, redirect: "manual" });
+  await tryIt("get_headers_obj", { headers: new Headers({ authorization: `App ${key}` }) });
+  await tryIt("post_empty", { method: "POST", headers: { Authorization: `App ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [] }), redirect: "manual" }, "/sms/2/text/advanced");
+  await tryIt("no_auth", {});
+  return out;
+}
