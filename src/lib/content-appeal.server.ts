@@ -83,7 +83,10 @@ async function blockReasons(db: any, campaign: any): Promise<{ score: number; re
   const { data: logged } = await db
     .from("content_screening_log")
     .select("risk_score, blocked_reasons")
-    .eq("campaign_id", campaign.id)
+    .eq("account_id", campaign.account_id)
+    // A test text is screened before the campaign exists, so its block is
+    // recorded against the business only.
+    .or(`campaign_id.eq.${campaign.id},campaign_id.is.null`)
     .eq("message_text", campaign.message_body)
     .eq("action_taken", "blocked")
     .order("created_at", { ascending: false })
@@ -221,6 +224,11 @@ export async function resolveCampaignAppeal(
   await db.from("content_screening_log")
     .update({ action_taken: "overturned" })
     .eq("campaign_id", campaign.id).eq("message_text", row.message_text).eq("action_taken", "blocked");
+  // The same wording refused as a test text, before the campaign existed.
+  await db.from("content_screening_log")
+    .update({ action_taken: "overturned" })
+    .eq("account_id", campaign.account_id).is("campaign_id", null)
+    .eq("message_text", row.message_text).eq("action_taken", "blocked");
 
   // Drop a leftover screening claim so the first dispatch pass is not deferred.
   const { screeningClaimName } = await import("./dispatch-campaign-guard");

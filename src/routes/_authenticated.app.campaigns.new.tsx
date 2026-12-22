@@ -8,6 +8,7 @@ import { useAccountId } from "@/hooks/useAccountId";
 import { readCampaignAccount } from "@/lib/campaign-account";
 import { assistantLaunchStep, campaignDraftResumeStep } from "@/lib/assistant-launch";
 import { sendTestSms, getTestSendUsage } from "@/lib/sms.functions";
+import { isContentCheckRefusal } from "@/lib/content-appeal-rules";
 import { getNumberFeeStatus } from "@/lib/twilio-lines.functions";
 import { LINE_FEE_BLOCK_MESSAGE } from "@/lib/twilio-lines-rules";
 import { getActiveCountryRatesRaw } from "@/lib/public-pricing.functions";
@@ -47,6 +48,7 @@ import {
   Send,
   AlertTriangle,
   ShieldCheck,
+  ShieldOff,
   Smartphone,
   DollarSign,
   Phone,
@@ -558,6 +560,10 @@ function NewCampaignPage() {
   const testLimitReached = testUsage.remaining <= 0;
   const [sending, setSending] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [testBlocked, setTestBlocked] = useState<{ draftBody: string; sentBody: string; mediaUrl: string; reason: string } | null>(null);
+  const [submittingReview, setSubmittingReview] = useState(false);
+  // Only the exact wording that was refused can go for review.
+  const testBlockedNow = testBlocked && testBlocked.draftBody === s.body && testBlocked.mediaUrl === s.mediaUrl ? testBlocked : null;
   const [shorteningLink, setShorteningLink] = useState(false);
 
   async function shortenMessageUrls(message: string): Promise<string> {
@@ -618,19 +624,53 @@ function NewCampaignPage() {
       return;
     }
     setSending(true);
+    let testBody = bodyWithStop;
     try {
-      const testBody = await shortenMessageUrls(bodyWithStop);
+      testBody = await shortenMessageUrls(bodyWithStop);
       const res = await callTestSend({
         data: { to: s.testTo, body: testBody, country: testCountry ?? undefined, mediaUrl: s.mediaUrl || undefined },
       });
       toast.success(`Test sent (sid ${res.sid.slice(0, 10)}…)`);
+      setTestBlocked(null);
       setS({ ...s, testSent: true });
       testUsageQ.refetch();
     } catch (e: any) {
-      toast.error(e.message ?? "Test send failed");
+      const message = String(e?.message ?? "Test send failed");
+      // The test must pass before launch, so a refused test would otherwise
+      // leave no campaign to send for review.
+      if (isContentCheckRefusal(message)) setTestBlocked({ draftBody: s.body, sentBody: testBody, mediaUrl: s.mediaUrl, reason: message });
+      toast.error(message);
       testUsageQ.refetch();
     } finally {
       setSending(false);
+    }
+  }
+
+  async function sendBlockedTestForReview() {
+    if (!testBlockedNow) return;
+    if (!s.name.trim()) {
+      setStep(0);
+      toast.error("Give the campaign a name first.");
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      if (autosaveTimer.current) {
+        clearTimeout(autosaveTimer.current);
+        autosaveTimer.current = null;
+      }
+      // Save the exact text the test was refused for, so the reviewer reads
+      // the same wording and the same links.
+      const blockedId = await persistCampaign("blocked_content", testBlockedNow.sentBody);
+      if (!blockedId) {
+        toast.error("This campaign can no longer be changed. Open it from your campaign list.");
+        return;
+      }
+      navigate({ to: "/app/campaigns/$id", params: { id: blockedId } });
+    } catch (e: any) {
+      toast.error(e?.message ?? "Could not save the campaign for review. Please try again.");
+    } finally {
+      setSubmittingReview(false);
     }
   }
 
@@ -1332,6 +1372,24 @@ function NewCampaignPage() {
             {testCountry && !testSender && (
               <div className="text-xs text-destructive mt-2">
                 Add or approve a sender for {testCountry} before sending this test.
+              </div>
+            )}
+            {testBlockedNow && !s.testSent && (
+              <div className="mt-3 rounded-md border border-destructive/40 bg-destructive/5 p-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:flex sm:items-start">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <ShieldOff className="size-5 text-destructive shrink-0 mt-0.5" />
+                  <div className="min-w-0 text-sm">
+                    <div className="font-semibold mb-0.5">Test stopped by the content check</div>
+                    <div className="text-muted-foreground">
+                      You can change the message and test again. If you think this is a mistake, send the
+                      campaign to our team for review — if it is approved, it sends right away without
+                      another test.
+                    </div>
+                  </div>
+                </div>
+                <Button size="sm" className="shrink-0" onClick={sendBlockedTestForReview} disabled={submittingReview}>
+                  {submittingReview ? "Saving…" : "Send for review"}
+                </Button>
               </div>
             )}
             {s.testSent && (

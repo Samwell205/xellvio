@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { appealRefusal, appealState, approvalMatches, statusAfterApproval } from "./content-appeal-rules";
+import { appealRefusal, appealState, approvalMatches, isContentCheckRefusal, statusAfterApproval, TEST_CONTENT_BLOCK_PREFIX } from "./content-appeal-rules";
 import { approvedTemplateCovers, isPersonalizationOnlyBlock } from "./content-scanner";
 
 const body = "EINDEJAARSACTIE! 2 voor 80";
@@ -55,5 +55,14 @@ describe("sending an approved template", () => {
       expect(isPersonalizationOnlyBlock(tpl, rendered, true), name).toBe(true);
       expect(isPersonalizationOnlyBlock(tpl, rendered), name).toBe(false);
     }
+  });
+});
+
+describe("a test text refused by the content check", () => {
+  it("is recognised so the builder can offer a review, and other failures are not", () => {
+    expect(isContentCheckRefusal(`${TEST_CONTENT_BLOCK_PREFIX} Reason: no opt-out. Risk score 80/100.`)).toBe(true);
+    expect(isContentCheckRefusal("Daily test limit reached (5/day).")).toBe(false);
+    expect(isContentCheckRefusal("Your sending has been suspended by an admin. Contact support.")).toBe(false);
+    expect(isContentCheckRefusal(undefined)).toBe(false);
   });
 });

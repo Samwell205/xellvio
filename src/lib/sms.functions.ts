@@ -158,6 +158,7 @@ export const sendTestSms = createServerFn({ method: "POST" })
     // ── Compliance firewall: screen every outbound message BEFORE Telnyx.
     const { screenMessageContent } = await import("./content-screening.server");
     const { TOS_CURRENT_VERSION } = await import("./tos");
+    const { TEST_CONTENT_BLOCK_PREFIX } = await import("./content-appeal-rules");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: acct } = await supabaseAdmin
       .from("accounts")
@@ -178,7 +179,7 @@ export const sendTestSms = createServerFn({ method: "POST" })
     if (!screen.passed) {
       const top = screen.blockedReasons.slice(0, 2).join(" · ") || "content policy violation";
       throw new Error(
-        `Message blocked before sending. Reason: ${top}. Edit the message (add STOP to opt out, remove risky links, avoid wording that sounds like prohibited goods/services) and try again, or contact support if you believe this was flagged in error. Risk score ${screen.riskScore}/100.`,
+        `${TEST_CONTENT_BLOCK_PREFIX} Reason: ${top}. Edit the message (add STOP to opt out, remove risky links, avoid wording that sounds like prohibited goods/services) and try again, or contact support if you believe this was flagged in error. Risk score ${screen.riskScore}/100.`,
       );
     }
 

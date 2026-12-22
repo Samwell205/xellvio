@@ -4,6 +4,16 @@
 export const APPEAL_NOTE_MIN = 10;
 export const APPEAL_NOTE_MAX = 1000;
 
+/**
+ * How a test text refused by the content check starts. The campaign builder
+ * recognises it to offer a review, since a test must pass before launch.
+ */
+export const TEST_CONTENT_BLOCK_PREFIX = "Message blocked before sending.";
+
+export function isContentCheckRefusal(message: string | null | undefined): boolean {
+  return (message ?? "").includes(TEST_CONTENT_BLOCK_PREFIX);
+}
+
 export type AppealRow = {
   kind?: string | null;
   status?: string | null;
