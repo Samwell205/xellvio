@@ -1,8 +1,18 @@
-/** Non-US/Canada destinations use the international SMS route, except UK (+44), which goes through the UK route while Infobip UK access is pending. MMS stays on the primary route. */
+import { parsePhoneNumberFromString } from "libphonenumber-js";
+
+/** All SMS outside the USA and Canada, including UK and other +1 countries. MMS is unchanged. */
 export function isInfobipDestination(to: string, opts: { hasMedia?: boolean } = {}): boolean {
   if (opts.hasMedia) return false;
   const t = String(to ?? "").trim();
-  return /^\+[1-9]\d{7,14}$/.test(t) && !t.startsWith("+1") && !t.startsWith("+44");
+  if (!/^\+[1-9]\d{7,14}$/.test(t)) return false;
+  if (!t.startsWith("+1")) return true;
+  const country = parsePhoneNumberFromString(t)?.country;
+  return Boolean(country && country !== "US" && country !== "CA");
+}
+
+/** New IDs identify their receipt connection without guessing from current settings. */
+export function isInfobipMessageId(id: string): boolean {
+  return id.startsWith("xlv-ib-");
 }
 
 /**

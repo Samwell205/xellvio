@@ -123,12 +123,14 @@ export const sendTestSms = createServerFn({ method: "POST" })
       ? await activeLineFor(accountId)
       : null;
     const usesDedicatedLine = dedicatedLine?.from === asset.phone_number;
+    const { isInfobipDestination } = await import("./infobip-routing");
+    const usesInternationalSms = isInfobipDestination(data.to, { hasMedia: Boolean(data.mediaUrl) });
     // Profile-based sends require a UUID, never an MG/AC SID.
     const { isValidTelnyxUuid, ensureMessagingProfileForAccount } = await import("./telnyx.server");
     let messagingProfileId: string | null | undefined = isValidTelnyxUuid(asset.telnyx_messaging_profile_id)
       ? asset.telnyx_messaging_profile_id
       : null;
-    if (!usesDedicatedLine && !messagingProfileId) {
+    if (!usesDedicatedLine && !usesInternationalSms && !messagingProfileId) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: acct } = await supabaseAdmin
         .from("accounts")
@@ -139,7 +141,7 @@ export const sendTestSms = createServerFn({ method: "POST" })
         ? acct?.telnyx_messaging_profile_id
         : null;
     }
-    if (!usesDedicatedLine && !messagingProfileId) {
+    if (!usesDedicatedLine && !usesInternationalSms && !messagingProfileId) {
       // Auto-provision a Telnyx Messaging Profile for this account on first use.
       messagingProfileId = await ensureMessagingProfileForAccount(accountId);
     }

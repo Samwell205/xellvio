@@ -1,5 +1,5 @@
-// International SMS route (non-US/Canada, non-UK). Used inside sendMessage like
-// the UK route: screening, charging and opt-out checks already ran upstream.
+// International SMS route outside USA/Canada, including UK. Used inside
+// sendMessage: screening, charging and opt-out checks already ran upstream.
 // Never mention the provider name in tenant-facing UI.
 import { createHmac, timingSafeEqual } from "crypto";
 
@@ -15,14 +15,14 @@ export function infobipWebhookToken(): string {
 }
 
 export function verifyInfobipWebhookToken(token: string | null | undefined): boolean {
-  if (!token) return false;
+  if (!token || !process.env.INFOBIP_API_KEY) return false;
   const a = Buffer.from(String(token));
   const b = Buffer.from(infobipWebhookToken());
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function infobipNotifyUrl(): string {
-  const base = (process.env.PUBLIC_BASE_URL ?? "https://xellvio.com").replace(/\/$/, "");
+  const base = (process.env.PUBLIC_BASE_URL ?? "https://xellvio.com").replace(/\/$/, "").replace("https://www.xellvio.com", "https://xellvio.com");
   return `${base}/api/public/infobip/webhook?token=${infobipWebhookToken()}`;
 }
 
@@ -36,7 +36,14 @@ async function apiBase(): Promise<string> {
   // Accept a bare host (e.g. "xxxx.api.infobip.com") as saved in the dashboard.
   if (raw && !/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
   raw = raw.replace(/^http:\/\//i, "https://");
-  if (!/^https:\/\/[a-z0-9.-]+/i.test(raw)) throw new Error("International sending route is not configured.");
+  const validBase = (value: string) => {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || !url.hostname.endsWith(".api.infobip.com") || url.username || url.password || (url.port && url.port !== "443")) {
+      throw new Error("International sending route is not configured.");
+    }
+    return url.origin;
+  };
+  raw = validBase(raw);
   cachedBase = raw;
   try {
     const res = await fetch(raw, { redirect: "manual", signal: AbortSignal.timeout(5000) });
@@ -44,7 +51,7 @@ async function apiBase(): Promise<string> {
       const loc = res.headers.get("location");
       if (loc) {
         const u = new URL(loc, raw);
-        cachedBase = `${u.protocol}//${u.host}`;
+        cachedBase = validBase(u.href);
       }
     }
   } catch {
@@ -59,10 +66,13 @@ export async function sendViaInfobip(opts: {
   senderId?: string;
   callbackData?: string;
   timeoutMs?: number;
+  messageId?: string;
 }): Promise<{ id: string; parts: number }> {
+  if (!infobipConfigured()) throw new Error("International sending route is not configured.");
+  const id = `xlv-ib-${opts.messageId ?? crypto.randomUUID()}`;
   const base = await apiBase();
   const message: any = {
-    destinations: [{ to: String(opts.to).replace(/^\+/, "") }],
+    destinations: [{ to: String(opts.to).replace(/^\+/, ""), messageId: id }],
     text: opts.text,
     notifyUrl: infobipNotifyUrl(),
     notifyContentType: "application/json",
@@ -73,6 +83,7 @@ export async function sendViaInfobip(opts: {
     method: "POST",
     headers: { Authorization: `App ${process.env.INFOBIP_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messages: [message] }),
+    redirect: "error",
     signal: AbortSignal.timeout(opts.timeoutMs ?? 10000),
   });
   const j: any = await res.json().catch(() => ({}));
@@ -81,7 +92,10 @@ export async function sendViaInfobip(opts: {
   const refused = !res.ok || !m?.messageId || group === "REJECTED" || group === "UNDELIVERABLE";
   if (refused) {
     const detail = String(m?.status?.description ?? j?.requestError?.serviceException?.text ?? "").slice(0, 200);
-    throw new Error(`Message was not accepted for delivery${detail ? `: ${detail}` : "."}`);
+    console.error("[infobip] send refused", res.status, m?.status?.id ?? j?.requestError?.serviceException?.messageId, detail);
+    const error: any = new Error("Message was not accepted for delivery. Please contact support.");
+    error.telnyxCode = res.status === 429 ? "10011" : `IB_${m?.status?.id ?? res.status}`;
+    throw error;
   }
   const { calculateSegments } = await import("./sms-segments");
   const parts = Number((calculateSegments(opts.text) as any).segments) || 1;
@@ -96,6 +110,7 @@ export async function getInfobipReceipt(id: string, boundedDispatch = false): Pr
   const base = await apiBase();
   const res = await fetch(`${base}/sms/1/logs?messageId=${encodeURIComponent(id)}&limit=1`, {
     headers: { Authorization: `App ${process.env.INFOBIP_API_KEY}` },
+    redirect: "error",
     signal: AbortSignal.timeout(boundedDispatch ? 2500 : 8000),
   });
   if (!res.ok) throw new Error("Delivery receipt is not available on the configured connections.");

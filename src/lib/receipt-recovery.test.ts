@@ -27,6 +27,19 @@ describe('receipt-only recovery', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 401 })); vi.stubGlobal('fetch', fetchMock);
     await expect(getMessage('message-1', true)).rejects.toThrow(); expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it('keeps historical unprefixed international receipts readable after primary 404', async () => {
+    vi.stubEnv('TELNYX_API_KEY', 'test-original');
+    vi.stubEnv('TELNYX_SECONDARY_INACTIVE_API_KEY', '');
+    vi.stubEnv('INFOBIP_API_KEY', 'test-international');
+    vi.stubEnv('INFOBIP_BASE_URL', 'test.api.infobip.com');
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('{}', { status: 404 }))
+      .mockResolvedValueOnce(new Response('ok'))
+      .mockResolvedValueOnce(Response.json({ results: [{ messageId: 'old-international-id', status: { groupName: 'DELIVERED' } }] }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await getMessage('old-international-id', true)).toMatchObject({ id: 'old-international-id', status: 'delivered' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2][0]).toContain('/sms/1/logs?messageId=old-international-id');
+  });
   it('refuses to guess a connection if message ownership cannot be resolved', async () => {
     state.missing = true; const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
     await expect(getMessage('message-1', true)).rejects.toThrow('could not be resolved'); expect(fetchMock).not.toHaveBeenCalled();

@@ -2,13 +2,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ORIGINAL_PROFILE_ID, SECONDARY_PROFILE_ID, SECONDARY_WORKSPACE_ID } from "./telnyx-connection";
 import { sendMessage } from "./telnyx.server";
 
-const intl = vi.hoisted(() => ({ send: vi.fn(async () => ({ id: "SMintl", parts: 1 })) }));
+const intl = vi.hoisted(() => ({ send: vi.fn(async () => ({ id: "xlv-ib-test", parts: 1 })) }));
 vi.mock("@/integrations/supabase/client.server", () => {
   const query: any = { select: () => query, eq: () => query, in: () => query, limit: () => query, order: () => query, maybeSingle: async () => ({ data: null }) };
   return { supabaseAdmin: { from: () => query } };
 });
 vi.mock("./twilio-lines.server", () => ({ activeLineFor: async () => null, sendViaLine: vi.fn() }));
-vi.mock("./intl-subaccounts.server", () => ({ sendViaIntl: intl.send }));
+vi.mock("./infobip.server", () => ({ sendViaInfobip: intl.send }));
+vi.mock("./twilio-line-fees.server", () => ({ overdueLineFeeCached: async () => null }));
+const suppression = vi.hoisted(() => ({ check: vi.fn(async () => undefined) }));
+vi.mock("./suppression.server", () => ({ assertNotSuppressed: suppression.check }));
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); intl.send.mockClear(); });
 
 function mockSend() {
@@ -18,19 +21,46 @@ function mockSend() {
 }
 
 describe("actual message connection selection", () => {
-  it("sends UK destinations through the business's own international sub-account, never the old carrier", async () => {
+  it("sends UK SMS through Infobip, never the old carrier", async () => {
     const fetchMock = mockSend();
     const r = await sendMessage({ accountId: SECONDARY_WORKSPACE_ID, messagingProfileId: ORIGINAL_PROFILE_ID, from: "BYENSOPTUR", to: "+447700900123", text: "Test" });
-    expect(intl.send).toHaveBeenCalledWith(SECONDARY_WORKSPACE_ID, expect.objectContaining({ to: "+447700900123", from: "BYENSOPTUR" }));
-    expect(r.id).toBe("SMintl");
+    expect(intl.send).toHaveBeenCalledWith(expect.objectContaining({ to: "+447700900123", senderId: "BYENSOPTUR" }));
+    expect(r.id).toBe("xlv-ib-test");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("sends other non-US/CA destinations through the international sub-account too", async () => {
+  it("sends other non-US/CA SMS through Infobip too", async () => {
     const fetchMock = mockSend();
     await sendMessage({ accountId: "other", messagingProfileId: SECONDARY_PROFILE_ID, from: "XELLVIO", to: "+4531234567", text: "Test" });
-    expect(intl.send).toHaveBeenCalledWith("other", expect.objectContaining({ to: "+4531234567", from: "XELLVIO" }));
+    expect(intl.send).toHaveBeenCalledWith(expect.objectContaining({ to: "+4531234567", senderId: "XELLVIO" }));
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back or resend after an ambiguous international failure", async () => {
+    const fetchMock = mockSend();
+    intl.send.mockRejectedValueOnce(new Error("timeout"));
+    await expect(sendMessage({ accountId: "other", from: "XELLVIO", to: "+4531234567", text: "Test" })).rejects.toThrow("timeout");
+    expect(intl.send).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps opt-outs ahead of the international send", async () => {
+    suppression.check.mockRejectedValueOnce(new Error("Opted out"));
+    await expect(sendMessage({ accountId: "other", from: "XELLVIO", to: "+4531234567", text: "Test" })).rejects.toThrow("Opted out");
+    expect(intl.send).not.toHaveBeenCalled();
+  });
+
+  it("preserves the campaign message key on international sends", async () => {
+    await sendMessage({ accountId: "other", from: "XELLVIO", to: "+4531234567", text: "Test", idempotencyKey: "msg-123-1" });
+    expect(intl.send).toHaveBeenCalledWith(expect.objectContaining({ messageId: "msg-123-1" }));
+  });
+
+  it("keeps Canada SMS off the international route", async () => {
+    vi.stubEnv("TELNYX_API_KEY", "primary-test-key");
+    const fetchMock = mockSend();
+    await sendMessage({ accountId: "other", from: "+18333580241", to: "+14165550123", text: "Test" });
+    expect(intl.send).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("never sends +1 traffic through the international account or the temporary account", async () => {

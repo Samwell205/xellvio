@@ -605,12 +605,7 @@ export async function sendMessage(opts: {
   if (to.startsWith("+1") && !/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(to)) {
     throw new Error(`Invalid destination number: "${opts.to}" is not a valid US/Canada number`);
   }
-  // UK and every other non-US/CA destination sends on the dedicated
-  // international connection (owner decision 2026-11-02, replacing the
-  // former UK-only and international routes); routeOutbound above already
-  // selects its messaging profile, and receipts arrive on the
-  // telnyx-status webhook. Historical Sinch/Infobip message IDs are still
-  // recognised by getMessage for delivery lookups of old sends.
+  // International SMS uses Infobip after the same business safeguards.
   // Business's own dedicated toll-free line goes first for US/Canada text.
   if (opts.accountId) {
     // Unpaid monthly number fee: the business sends nothing, to any country.
@@ -623,6 +618,16 @@ export async function sendMessage(opts: {
       unpaid.telnyxCode = "XLV_NUMBER_FEE";
       throw unpaid;
     }
+  }
+  const { isInfobipDestination } = await import("./infobip-routing");
+  if (isInfobipDestination(to, { hasMedia: Boolean(opts.mediaUrls?.length) })) {
+    if (!opts.from) throw new Error("No international sender is set up for this business.");
+    const { sendViaInfobip } = await import("./infobip.server");
+    const r = await sendViaInfobip({ to, text: opts.text, senderId: opts.from,
+      messageId: opts.idempotencyKey, timeoutMs: opts.boundedDispatch ? 6000 : 10000 });
+    return { id: r.id, parts: r.parts, to: [{ phone_number: to, status: "queued" }] };
+  }
+  if (opts.accountId) {
     const { ownLineApplies, fallBackFromOwnLine } = await import("./twilio-lines-rules");
     if (ownLineApplies(to, Boolean(opts.mediaUrls?.length))) {
       const { activeLineFor, sendViaLine } = await import("./twilio-lines.server");
@@ -734,6 +739,11 @@ export async function createAlphanumericSenderId(opts: {
 
 export async function getMessage(id: string, boundedDispatch=false): Promise<any> {
   {
+    const { isInfobipMessageId } = await import("./infobip-routing");
+    if (isInfobipMessageId(id)) {
+      const { getInfobipReceipt } = await import("./infobip.server");
+      return await getInfobipReceipt(id, boundedDispatch);
+    }
     // UK-route messages get receipts by webhook only; never look them up here.
     const { isSinchMessageId } = await import("./sinch-routing");
     if (isSinchMessageId(id)) throw new Error("Delivery receipt pending from the UK route.");
@@ -759,7 +769,7 @@ export async function getMessage(id: string, boundedDispatch=false): Promise<any
       if (res.data?.id !== id) throw new Error("Delivery receipt did not match the requested message.");
       return res.data;
     } catch (error: any) {
-      if (error?.telnyxStatus !== 404 || i === profiles.length - 1) throw error;
+      if (error?.telnyxStatus !== 404) throw error;
     }
   }
   // International-route messages are not on either primary connection; the

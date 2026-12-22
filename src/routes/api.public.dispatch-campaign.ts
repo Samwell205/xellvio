@@ -1739,7 +1739,9 @@ async function runDispatchTick(supabaseAdmin: any, startedAt: number): Promise<R
           // international Sender ID) needs no account-level profile; creating
           // one would fail campaigns on an unrelated setup request.
           const verifiedAssetHasProfile = isValidTelnyxUuid(verifiedSender?.telnyx_messaging_profile_id);
-          if (!usesDedicatedLine && !profileId && !verifiedAssetHasProfile) {
+          const internationalSmsOnly = !c.media_url && Boolean(verifiedSender?.phone_number) &&
+            (senderAssets ?? []).every((s: any) => s.country_code !== "US" && s.country_code !== "CA");
+          if (!usesDedicatedLine && !profileId && !verifiedAssetHasProfile && !internationalSmsOnly) {
             try {
               profileId = await ensureMessagingProfileForAccount(c.account_id);
             } catch (e: any) {

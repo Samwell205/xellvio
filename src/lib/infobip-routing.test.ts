@@ -13,8 +13,13 @@ describe("isInfobipDestination", () => {
     expect(isInfobipDestination("+14165551234")).toBe(false);
   });
 
-  it("keeps UK on the UK route while international UK access is pending", () => {
-    expect(isInfobipDestination("+447542683958")).toBe(false);
+  it("includes UK in the international route", () => {
+    expect(isInfobipDestination("+447542683958")).toBe(true);
+  });
+
+  it("routes other +1 countries outside USA and Canada internationally", () => {
+    expect(isInfobipDestination("+17875550123")).toBe(true);
+    expect(isInfobipDestination("+18765550123")).toBe(true);
   });
 
   it("never takes picture messages", () => {

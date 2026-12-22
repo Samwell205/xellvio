@@ -1,5 +1,11 @@
 # Roadmap
 
+## International SMS: Infobip
+- [x] Verify the saved Infobip account without sending messages; account balance check succeeded ($8.13 USD).
+- [x] Route SMS outside USA/Canada, including UK, through Infobip after existing sending safeguards; preserve USA/Canada and MMS paths.
+- [x] Keep stable IDs, authenticated delivery callbacks and direct lookup-only receipt recovery; 64 focused regressions passed; authenticated empty callback accepted and unsigned callback refused; independent review found no critical/high defects.
+- [ ] Publish and verify real SMS delivery — requires publication and an owner-authorized, subscribed test destination; no real SMS sent for testing.
+
 ## November 29 missing SMS replies investigation
 - [x] Audit live inbound replies, sender routing, persistence, inbox reads and current platform errors; findings and audit boundaries in docs/inbox-audit-2026-11-29.md.
 - [x] Correct reproduced reply loss or visibility defects; atomic retry-safe persistence, lookup-only recovery, released-owner exclusion, visible read errors and persistent lead state; 20 regressions pass.

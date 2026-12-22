@@ -27,7 +27,7 @@ import { TOS_CURRENT_VERSION } from "./tos";
 const handler = sendTestSms as unknown as (args: { data: { to: string; body: string; country: string }; context: { userId: string; supabase: unknown } }) => Promise<unknown>;
 const input = { to: "+14165550123", body: "Your requested update. Reply STOP to opt out.", country: "CA" };
 
-function fixture(status = "verified", profile: string | null = "business-profile") {
+function fixture(status = "verified", profile: string | null = "business-profile", country = "US", phone = "+15555550100") {
   const filters: Array<[string, string, unknown]> = [];
   const inserted: unknown[] = [];
   const from = (table: string) => {
@@ -40,7 +40,7 @@ function fixture(status = "verified", profile: string | null = "business-profile
       insert: async (row: unknown) => { inserted.push(row); return { error: null }; },
       then: (resolve: (result: unknown) => unknown) => resolve(table === "sender_assets"
         ? { data: filters.some(([t, c, v]) => t === table && c === "account_id" && v === "business")
-          ? [{ phone_number: "+15555550100", telnyx_messaging_profile_id: profile, sender_kind: "local", country_code: "US", verification_status: status }]
+          ? [{ phone_number: phone, telnyx_messaging_profile_id: profile, sender_kind: "local", country_code: country, verification_status: status }]
           : [], error: null }
         : { count: 0, error: null }),
     };
@@ -60,6 +60,15 @@ beforeEach(() => {
 });
 
 describe("shared-business test SMS", () => {
+  it("sends UK SMS without provisioning a profile on the old service", async () => {
+    const f = fixture("verified", null, "GB", "XELLVIO");
+    mocks.provision.mockRejectedValue(new Error("Old service unavailable"));
+    await expect(handler({ data: { ...input, to: "+447542683958", country: "GB" }, context: f.context })).resolves.toMatchObject({ status: "queued" });
+    expect(mocks.provision).not.toHaveBeenCalled();
+    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ accountId: "business", from: "XELLVIO" }));
+    expect(mocks.suppressed).toHaveBeenCalled();
+    expect(mocks.screen).toHaveBeenCalled();
+  });
   it("sends an approved US dedicated-number test without unrelated profile provisioning", async () => {
     const f = fixture("verified", null);
     mocks.activeLine.mockResolvedValue({ sid: "child-account", token: "test-token", from: "+15555550100" });
