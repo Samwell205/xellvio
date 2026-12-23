@@ -157,19 +157,17 @@ export async function getInfobipReceipt(id: string, boundedDispatch = false): Pr
 export async function infobipSelfTest(): Promise<Record<string, number | string>> {
   const base = await apiBase();
   const out: Record<string, number | string> = {};
-  const key = String(process.env.INFOBIP_API_KEY ?? "").trim();
-  const tryIt = async (name: string, url: string, init: RequestInit) => {
+  const key = String(process.env.INFOBIP_API_KEY ?? "");
+  const tryIt = async (name: string, init: RequestInit, path = "/account/1/balance") => {
     try {
-      const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
-      const body = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160);
-      out[name] = `${r.status} ${r.headers.get("server") ?? ""} | ${body}`;
+      const r = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(8000) });
+      out[name] = r.status;
     } catch (e: any) { out[name] = `error:${String(e?.name ?? "x")}`; }
   };
-  const auth = { Authorization: `App ${key}` };
-  await tryIt("saved", `${base}/account/1/balance`, { headers: auth });
-  const sub = new URL(base).hostname.split(".")[0] ?? "";
-  for (const h of [`${sub}.api-us.infobip.com`, "api-ny2.infobip.com", `${sub}.api-eu.infobip.com`, "api-eu.infobip.com", `${sub}.api-in.infobip.com`, "api2.infobip.com"]) {
-    await tryIt(h.replace(sub, "x"), `https://${h}/account/1/balance`, { headers: auth });
-  }
+  await tryIt("get", { headers: { Authorization: `App ${key}` } });
+  await tryIt("get_manual", { headers: { Authorization: `App ${key}` }, redirect: "manual" });
+  await tryIt("get_headers_obj", { headers: new Headers({ authorization: `App ${key}` }) });
+  await tryIt("post_empty", { method: "POST", headers: { Authorization: `App ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [] }), redirect: "manual" }, "/sms/2/text/advanced");
+  await tryIt("no_auth", {});
   return out;
 }
