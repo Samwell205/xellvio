@@ -107,7 +107,7 @@ async function viaSocket(sockets: any, url: URL, init: RouteRequest): Promise<Re
     }
     const parsed = parseRawResponse(concat(chunks));
     const nullBody = parsed.status === 204 || parsed.status === 304 || parsed.status < 200;
-    return new Response(nullBody ? null : parsed.body, { status: parsed.status, headers: parsed.headers });
+    return new Response(nullBody ? null : (parsed.body as unknown as BodyInit), { status: parsed.status, headers: parsed.headers });
   })();
   try {
     return await Promise.race([work, timeout]);

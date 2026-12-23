@@ -6,16 +6,16 @@ async function call(path: string, init: { method?: string; body?: unknown; timeo
   const { infobipApiBase, infobipConfigured } = await import("./infobip.server");
   if (!infobipConfigured()) throw new Error("International sending route is not configured.");
   const base = await infobipApiBase();
-  const res = await fetch(`${base}${path}`, {
+  const { routeRequest } = await import("./infobip-transport.server");
+  const res = await routeRequest(`${base}${path}`, {
     method: init.method ?? "GET",
     headers: {
-      Authorization: `App ${process.env["INFOBIP_API_KEY"]}`,
+      Authorization: `App ${String(process.env["INFOBIP_API_KEY"] ?? "").trim()}`,
       Accept: "application/json",
       ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
     },
     ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
-    redirect: "manual",
-    signal: AbortSignal.timeout(init.timeoutMs ?? 15000),
+    timeoutMs: init.timeoutMs ?? 15000,
   });
   const json: any = await res.json().catch(() => ({}));
   return { status: res.status, json };

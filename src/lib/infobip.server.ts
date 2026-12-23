@@ -57,7 +57,8 @@ async function apiBase(): Promise<string> {
   cachedBase = raw;
   configuredBase = raw;
   try {
-    const res = await fetch(raw, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+    const { routeRequest } = await import("./infobip-transport.server");
+    const res = await routeRequest(raw, { timeoutMs: 5000 });
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get("location");
       if (loc) {
@@ -91,12 +92,12 @@ export async function sendViaInfobip(opts: {
   // A two-way number is sent as digits; a sender name is sent as typed.
   if (opts.senderId) message.from = /^\+\d{7,15}$/.test(opts.senderId) ? opts.senderId.slice(1) : opts.senderId;
   if (opts.callbackData) message.callbackData = opts.callbackData;
-  const post = (host: string) => fetch(`${host}/sms/2/text/advanced`, {
+  const { routeRequest } = await import("./infobip-transport.server");
+  const post = (host: string) => routeRequest(`${host}/sms/2/text/advanced`, {
     method: "POST",
     headers: { Authorization: `App ${String(process.env.INFOBIP_API_KEY ?? "").trim()}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messages: [message] }),
-    redirect: "manual",
-    signal: AbortSignal.timeout(opts.timeoutMs ?? 10000),
+    timeoutMs: opts.timeoutMs ?? 10000,
   });
   let res = await post(base);
   // A sign-in refusal means nothing was sent. When the address was swapped for
@@ -130,10 +131,10 @@ export async function sendViaInfobip(opts: {
  */
 export async function getInfobipReceipt(id: string, boundedDispatch = false): Promise<any | null> {
   const base = await apiBase();
-  const res = await fetch(`${base}/sms/1/logs?messageId=${encodeURIComponent(id)}&limit=1`, {
-    headers: { Authorization: `App ${process.env.INFOBIP_API_KEY}` },
-    redirect: "manual",
-    signal: AbortSignal.timeout(boundedDispatch ? 2500 : 8000),
+  const { routeRequest } = await import("./infobip-transport.server");
+  const res = await routeRequest(`${base}/sms/1/logs?messageId=${encodeURIComponent(id)}&limit=1`, {
+    headers: { Authorization: `App ${String(process.env.INFOBIP_API_KEY ?? "").trim()}` },
+    timeoutMs: boundedDispatch ? 2500 : 8000,
   });
   if (!res.ok) throw new Error("Delivery receipt is not available on the configured connections.");
   const j: any = await res.json().catch(() => ({}));
