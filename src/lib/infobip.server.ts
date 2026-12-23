@@ -157,17 +157,18 @@ export async function getInfobipReceipt(id: string, boundedDispatch = false): Pr
 export async function infobipSelfTest(): Promise<Record<string, number | string>> {
   const base = await apiBase();
   const out: Record<string, number | string> = {};
-  const key = String(process.env.INFOBIP_API_KEY ?? "");
-  const tryIt = async (name: string, init: RequestInit, path = "/account/1/balance") => {
+  const key = String(process.env.INFOBIP_API_KEY ?? "").trim();
+  const tryIt = async (name: string, url: string, init: RequestInit) => {
     try {
-      const r = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(8000) });
-      out[name] = r.status;
+      const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
+      const body = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160);
+      out[name] = `${r.status} ${r.headers.get("server") ?? ""} | ${body}`;
     } catch (e: any) { out[name] = `error:${String(e?.name ?? "x")}`; }
   };
-  await tryIt("get", { headers: { Authorization: `App ${key}` } });
-  await tryIt("get_manual", { headers: { Authorization: `App ${key}` }, redirect: "manual" });
-  await tryIt("get_headers_obj", { headers: new Headers({ authorization: `App ${key}` }) });
-  await tryIt("post_empty", { method: "POST", headers: { Authorization: `App ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [] }), redirect: "manual" }, "/sms/2/text/advanced");
-  await tryIt("no_auth", {});
+  const auth = { Authorization: `App ${key}` };
+  await tryIt("saved", `${base}/account/1/balance`, { headers: auth });
+  await tryIt("general", "https://api.infobip.com/account/1/balance", { headers: auth });
+  await tryIt("no_auth", `${base}/account/1/balance`, {});
+  await tryIt("status_page", `${base}/sms/1/inbox/reports`, { headers: auth });
   return out;
 }
