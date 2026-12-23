@@ -167,8 +167,9 @@ export async function infobipSelfTest(): Promise<Record<string, number | string>
   };
   const auth = { Authorization: `App ${key}` };
   await tryIt("saved", `${base}/account/1/balance`, { headers: auth });
-  await tryIt("general", "https://api.infobip.com/account/1/balance", { headers: auth });
-  await tryIt("no_auth", `${base}/account/1/balance`, {});
-  await tryIt("status_page", `${base}/sms/1/inbox/reports`, { headers: auth });
+  const sub = new URL(base).hostname.split(".")[0] ?? "";
+  for (const h of [`${sub}.api-us.infobip.com`, "api-ny2.infobip.com", `${sub}.api-eu.infobip.com`, "api-eu.infobip.com", `${sub}.api-in.infobip.com`, "api2.infobip.com"]) {
+    await tryIt(h.replace(sub, "x"), `https://${h}/account/1/balance`, { headers: auth });
+  }
   return out;
 }
