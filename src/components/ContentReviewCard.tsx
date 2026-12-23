@@ -21,8 +21,6 @@ import { APPEAL_NOTE_MAX, APPEAL_NOTE_MIN } from "@/lib/content-appeal-rules";
 export function ContentReviewCard({ campaignId, reason }: { campaignId: string; reason?: string | null }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
 
   const statusFn = useServerFn(getCampaignReviewStatus);
   const statusQ = useQuery({
@@ -33,9 +31,9 @@ export function ContentReviewCard({ campaignId, reason }: { campaignId: string; 
 
   const requestFn = useServerFn(requestCampaignContentReview);
   const request = useMutation({
-    mutationFn: () =>
+    mutationFn: (note: string) =>
       requestFn({
-        data: { campaignId, note: note.trim(), confirmed: true, userAgent: navigator.userAgent.slice(0, 500) },
+        data: { campaignId, note, confirmed: true, userAgent: navigator.userAgent.slice(0, 500) },
       }),
     onSuccess: () => {
       setOpen(false);
@@ -46,7 +44,6 @@ export function ContentReviewCard({ campaignId, reason }: { campaignId: string; 
   });
 
   const st = statusQ.data;
-  const noteOk = note.trim().length >= APPEAL_NOTE_MIN;
 
   if (st?.state === "pending") {
     return (
@@ -116,51 +113,76 @@ export function ContentReviewCard({ campaignId, reason }: { campaignId: string; 
         </Button>
       ) : null}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Send this campaign for review</DialogTitle>
-            <DialogDescription>
-              Our team will read the exact message. If it is approved, the campaign is sent immediately.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <label htmlFor="review-note" className="text-sm font-medium">
-                What are you promoting, and who are the recipients?
-              </label>
-              <Textarea
-                id="review-note"
-                className="mt-1.5 text-sm"
-                rows={4}
-                maxLength={APPEAL_NOTE_MAX}
-                placeholder="Example: We sell handbags. The numbers are the bag sizes in litres and their prices. Recipients are our existing customers."
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                A link to your shop or product page helps us decide faster.
-              </p>
-            </div>
-            <label className="flex items-start gap-3 text-sm cursor-pointer">
-              <Checkbox checked={confirmed} onCheckedChange={(v) => setConfirmed(v === true)} className="mt-0.5" />
-              <span className="leading-snug">
-                I confirm every recipient opted in to receive texts from me and that this message follows the
-                Acceptable Use Policy. Normal sending charges and opt-outs apply once it is approved.
-              </span>
-            </label>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={request.isPending}>
-              Cancel
-            </Button>
-            <Button onClick={() => request.mutate()} disabled={!noteOk || !confirmed || request.isPending}>
-              {request.isPending && <Loader2 className="size-4 mr-1.5 animate-spin" />}
-              Submit for review
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ReviewRequestDialog
+        open={open}
+        onOpenChange={setOpen}
+        pending={request.isPending}
+        onSubmit={(text) => request.mutate(text)}
+      />
     </div>
+  );
+}
+
+/** The explanation and consent a business gives when it sends a blocked campaign for review. */
+export function ReviewRequestDialog({
+  open,
+  onOpenChange,
+  pending,
+  onSubmit,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  pending: boolean;
+  onSubmit: (note: string) => void;
+}) {
+  const [note, setNote] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const noteOk = note.trim().length >= APPEAL_NOTE_MIN;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Send this campaign for review</DialogTitle>
+          <DialogDescription>
+            Our team will read the exact message. If it is approved, the campaign is sent immediately.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <label htmlFor="review-note" className="text-sm font-medium">
+              What are you promoting, and who are the recipients?
+            </label>
+            <Textarea
+              id="review-note"
+              className="mt-1.5 text-sm"
+              rows={4}
+              maxLength={APPEAL_NOTE_MAX}
+              placeholder="Example: We sell handbags. The numbers are the bag sizes in litres and their prices. Recipients are our existing customers."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              A link to your shop or product page helps us decide faster.
+            </p>
+          </div>
+          <label className="flex items-start gap-3 text-sm cursor-pointer">
+            <Checkbox checked={confirmed} onCheckedChange={(v) => setConfirmed(v === true)} className="mt-0.5" />
+            <span className="leading-snug">
+              I confirm every recipient opted in to receive texts from me and that this message follows the
+              Acceptable Use Policy. Normal sending charges and opt-outs apply once it is approved.
+            </span>
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
+            Cancel
+          </Button>
+          <Button onClick={() => onSubmit(note.trim())} disabled={!noteOk || !confirmed || pending}>
+            {pending && <Loader2 className="size-4 mr-1.5 animate-spin" />}
+            Submit for review
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

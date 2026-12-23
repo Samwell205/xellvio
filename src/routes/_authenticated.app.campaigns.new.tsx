@@ -9,6 +9,8 @@ import { readCampaignAccount } from "@/lib/campaign-account";
 import { assistantLaunchStep, campaignDraftResumeStep } from "@/lib/assistant-launch";
 import { sendTestSms, getTestSendUsage } from "@/lib/sms.functions";
 import { isContentCheckRefusal } from "@/lib/content-appeal-rules";
+import { requestCampaignContentReview } from "@/lib/content-appeal.functions";
+import { ReviewRequestDialog } from "@/components/ContentReviewCard";
 import { getNumberFeeStatus } from "@/lib/twilio-lines.functions";
 import { LINE_FEE_BLOCK_MESSAGE } from "@/lib/twilio-lines-rules";
 import { getActiveCountryRatesRaw } from "@/lib/public-pricing.functions";
@@ -562,6 +564,8 @@ function NewCampaignPage() {
   const [saving, setSaving] = useState(false);
   const [testBlocked, setTestBlocked] = useState<{ draftBody: string; sentBody: string; mediaUrl: string; reason: string } | null>(null);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const callRequestReview = useServerFn(requestCampaignContentReview);
   // Only the exact wording that was refused can go for review.
   const testBlockedNow = testBlocked && testBlocked.draftBody === s.body && testBlocked.mediaUrl === s.mediaUrl ? testBlocked : null;
   const [shorteningLink, setShorteningLink] = useState(false);
@@ -646,13 +650,20 @@ function NewCampaignPage() {
     }
   }
 
-  async function sendBlockedTestForReview() {
+  function openBlockedTestReview() {
     if (!testBlockedNow) return;
     if (!s.name.trim()) {
       setStep(0);
       toast.error("Give the campaign a name first.");
       return;
     }
+    setReviewOpen(true);
+  }
+
+  // One step for the business: save the refused wording and put it in front
+  // of the admin, so "Send for review" never leaves a campaign unsubmitted.
+  async function sendBlockedTestForReview(note: string) {
+    if (!testBlockedNow) return;
     setSubmittingReview(true);
     try {
       if (autosaveTimer.current) {
@@ -666,6 +677,15 @@ function NewCampaignPage() {
         toast.error("This campaign can no longer be changed. Open it from your campaign list.");
         return;
       }
+      try {
+        await callRequestReview({
+          data: { campaignId: blockedId, note, confirmed: true, userAgent: navigator.userAgent.slice(0, 500) },
+        });
+        toast.success("Sent for review. It will send as soon as it is approved.");
+      } catch (e: any) {
+        toast.error(e?.message ?? "The campaign was saved, but the review request was not sent. Open it and press Request review.");
+      }
+      setReviewOpen(false);
       navigate({ to: "/app/campaigns/$id", params: { id: blockedId } });
     } catch (e: any) {
       toast.error(e?.message ?? "Could not save the campaign for review. Please try again.");
@@ -1387,9 +1407,15 @@ function NewCampaignPage() {
                     </div>
                   </div>
                 </div>
-                <Button size="sm" className="shrink-0" onClick={sendBlockedTestForReview} disabled={submittingReview}>
-                  {submittingReview ? "Saving…" : "Send for review"}
+                <Button size="sm" className="shrink-0" onClick={openBlockedTestReview} disabled={submittingReview}>
+                  Send for review
                 </Button>
+                <ReviewRequestDialog
+                  open={reviewOpen}
+                  onOpenChange={setReviewOpen}
+                  pending={submittingReview}
+                  onSubmit={sendBlockedTestForReview}
+                />
               </div>
             )}
             {s.testSent && (
