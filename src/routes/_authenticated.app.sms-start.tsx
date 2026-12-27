@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import * as CountryFlags from "country-flag-icons/react/3x2";
+import { CountryFlag } from "@/components/CountryFlag";
 import { toast } from "sonner";
 import { Check, CheckCircle2, ChevronDown, Clock, Loader2, Phone, X } from "lucide-react";
 import { GuidedHeading, GuidedShell } from "@/components/guided/GuidedShell";
@@ -33,10 +33,6 @@ export const Route = createFileRoute("/_authenticated/app/sms-start")({
   component: SmsStartPage,
 });
 
-function CountryFlag({ iso }: { iso: string }) {
-  const Flag = CountryFlags[iso.toUpperCase() as keyof typeof CountryFlags];
-  return Flag ? <Flag aria-hidden="true" data-testid={`country-flag-${iso}`} className="inline-block h-4 w-6 shrink-0 rounded-xs object-cover ring-1 ring-border/50" /> : null;
-}
 const countryName = (iso: string) => COUNTRY_BY_ISO[iso]?.name ?? iso;
 
 type StepKey = "countries" | "contact" | "privacy" | "sender";

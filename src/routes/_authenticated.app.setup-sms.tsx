@@ -70,6 +70,7 @@ import {
   ALPHA_SENDER_UNSUPPORTED_SET,
 } from "@/lib/countries";
 
+import { CountryFlag } from "@/components/CountryFlag";
 const COUNTRIES = ALL_COUNTRIES.map((c) => ({ code: c.iso, name: c.name }));
 
 const VOLUMES = [
@@ -234,7 +235,7 @@ function SetupSmsPage() {
                     <li key={r.country_code} className="flex items-center gap-2 py-2">
                       {live ? <CheckCircle2 className="size-4 shrink-0 text-success" /> : <Clock className="size-4 shrink-0 text-muted-foreground" />}
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-medium">{COUNTRIES.find((c) => c.code === r.country_code)?.name ?? r.country_code}</div>
+                        <div className="flex items-center gap-2 font-medium"><CountryFlag iso={r.country_code} /><span className="truncate">{COUNTRIES.find((c) => c.code === r.country_code)?.name ?? r.country_code}</span></div>
                         <div className="truncate text-xs text-muted-foreground">{r.phone_number || "—"} · {label}</div>
                       </div>
                       <Button
@@ -500,6 +501,7 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
                   return (
                     <SelectItem key={c.code} value={c.code}>
                       <span className="flex items-center gap-2">
+                        <CountryFlag iso={c.code} />
                         <span>{c.name}</span>
                         {reg ? (
                           <span
@@ -545,6 +547,7 @@ function CustomSenderIdCard({ assets, onSaved }: { assets: any[]; onSaved: () =>
                       key={cc}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-primary bg-primary/10 text-primary text-xs"
                     >
+                      <CountryFlag iso={cc} />
                       {c.name}
                       <button
                         type="button"
@@ -615,7 +618,7 @@ function RegistrationCountryDropdown({
           <SelectContent>
             {regCountries.map((c) => (
               <SelectItem key={c.code} value={c.code}>
-                {c.name} — {statusFor(c.code)}
+                <span className="flex items-center gap-2"><CountryFlag iso={c.code} />{c.name} — {statusFor(c.code)}</span>
               </SelectItem>
             ))}
           </SelectContent>
@@ -1070,7 +1073,8 @@ function StatusCard({ asset, accountPhone }: { asset: any; accountPhone?: string
           <CheckCircle2 className="size-6 text-success" />
           <div className="flex-1">
             <div className="font-semibold">Your sender is ready</div>
-            <div className="text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CountryFlag iso={asset.country_code} />
               {asset.country_code} · {kindLabel}
             </div>
             <div className="text-sm mt-1">
@@ -1116,7 +1120,8 @@ function StatusCard({ asset, accountPhone }: { asset: any; accountPhone?: string
       <div className="flex items-center gap-3">
         <Clock className="size-6 text-primary" />
         <div className="flex-1">
-          <div className="font-semibold">
+          <div className="flex items-center gap-2 font-semibold">
+            <CountryFlag iso={asset.country_code} />
             Setting up your sender ({asset.country_code} · {kindLabel})
           </div>
           <div className="text-sm text-muted-foreground">
@@ -1394,8 +1399,9 @@ function Wizard({ account, onDone }: { account: any; onDone: () => void }) {
                     key={c.code}
                     type="button"
                     onClick={() => toggleCountry(c.code)}
-                    className={`px-3 py-1.5 rounded-full border text-sm ${on ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm ${on ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}
                   >
+                    <CountryFlag iso={c.code} />
                     {c.name}
                   </button>
                 );

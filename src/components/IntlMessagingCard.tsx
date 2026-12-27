@@ -1,3 +1,4 @@
+import { CountryFlag } from "@/components/CountryFlag";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -129,7 +130,7 @@ export function IntlMessagingCard({ oneWay }: { oneWay: ReactNode }) {
               <Select value={country} onValueChange={setCountry}>
                 <SelectTrigger id="two-way-country"><SelectValue placeholder="Select a country…" /></SelectTrigger>
                 <SelectContent className="max-h-80">
-                  {choices.map((c) => <SelectItem key={c.iso} value={c.iso}>{c.name}</SelectItem>)}
+                  {choices.map((c) => <SelectItem key={c.iso} value={c.iso}><span className="flex items-center gap-2"><CountryFlag iso={c.iso} />{c.name}</span></SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
