@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { COUNTRIES, isoFromDial } from "@/lib/countries";
+import { CountryFlag } from "@/components/CountryFlag";
 import { AddressAutocomplete } from "./AddressAutocomplete";
 import { uploadOptInProof } from "@/lib/opt-in-proof.functions";
 import { TOLLFREE_USE_CASES, TOLLFREE_VOLUMES, normalizeUseCase } from "@/lib/tollfree-use-cases";
@@ -600,7 +601,7 @@ function BusinessInfoStep({ form, update, requireRegistration = false }: StepPro
             <Select value={form.businessRegistrationCountry} onValueChange={(v) => update("businessRegistrationCountry", v)}>
               <SelectTrigger><SelectValue placeholder="Select country" /></SelectTrigger>
               <SelectContent>
-                {COUNTRIES.map((c) => <SelectItem key={c.iso} value={c.iso}>{c.iso} — {c.name}</SelectItem>)}
+                {COUNTRIES.map((c) => <SelectItem key={c.iso} value={c.iso}><span className="flex items-center gap-2"><CountryFlag iso={c.iso} />{c.iso} — {c.name}</span></SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
@@ -621,7 +622,7 @@ function BusinessAddressStep({ form, update }: StepProps) {
         <Select value={form.businessCountry} onValueChange={(v) => update("businessCountry", v)}>
           <SelectTrigger><SelectValue placeholder="Select country" /></SelectTrigger>
           <SelectContent>
-            {COUNTRIES.map((c) => <SelectItem key={c.iso} value={c.iso}>{c.iso} — {c.name}</SelectItem>)}
+            {COUNTRIES.map((c) => <SelectItem key={c.iso} value={c.iso}><span className="flex items-center gap-2"><CountryFlag iso={c.iso} />{c.iso} — {c.name}</span></SelectItem>)}
           </SelectContent>
         </Select>
       </Field>
@@ -754,7 +755,7 @@ function AuthorizedRepStep({ form, update }: StepProps) {
             <SelectTrigger><SelectValue placeholder="+1" /></SelectTrigger>
             <SelectContent>
               {COUNTRIES.map((c) => (
-                <SelectItem key={`${c.iso}-${c.dial}`} value={c.dial}>{c.dial} {c.name}</SelectItem>
+                <SelectItem key={`${c.iso}-${c.dial}`} value={c.dial}><span className="flex items-center gap-2"><CountryFlag iso={c.iso} />{c.dial} {c.name}</span></SelectItem>
               ))}
             </SelectContent>
           </Select>

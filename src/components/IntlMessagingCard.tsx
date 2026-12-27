@@ -94,7 +94,7 @@ export function IntlMessagingCard({ oneWay }: { oneWay: ReactNode }) {
                 return (
                   <li key={n.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3 text-sm">
                     <div className="min-w-0">
-                      <div className="truncate font-medium">{n.phone_number} · {countryName(n.country_code)}</div>
+                      <div className="flex items-center gap-2 font-medium"><CountryFlag iso={n.country_code} /><span className="truncate">{n.phone_number} · {countryName(n.country_code)}</span></div>
                       <div className="truncate text-xs text-muted-foreground">
                         {overdue
                           ? "Monthly fee unpaid — add credit to keep this number"
@@ -175,7 +175,7 @@ export function IntlMessagingCard({ oneWay }: { oneWay: ReactNode }) {
           </DialogHeader>
           {d && (
             <dl className="space-y-2 text-sm">
-              <div className="flex justify-between"><dt>Country</dt><dd className="font-medium">{countryName(country)}</dd></div>
+              <div className="flex justify-between"><dt>Country</dt><dd className="flex items-center gap-2 font-medium"><CountryFlag iso={country} />{countryName(country)}</dd></div>
               <div className="flex justify-between"><dt>One-time fee (per number)</dt><dd className="font-medium">{usd(d.setup_fee_usd)}</dd></div>
               <div className="flex justify-between"><dt>Monthly fee (per number)</dt><dd className="font-medium">{usd(d.monthly_fee_usd)}</dd></div>
               <div className="flex justify-between border-t pt-2 text-base font-semibold"><dt>Total due now</dt><dd className="text-primary">{usd(d.due_now_usd)}</dd></div>
