@@ -129,6 +129,7 @@ import { Route as ApiPublicGrowthEventsRouteImport } from './routes/api/public/g
 import { Route as ApiPublicLifecycleTickRouteImport } from './routes/api.public.lifecycle-tick'
 import { Route as ApiPublicNowpaymentsIpnRouteImport } from './routes/api/public/nowpayments-ipn'
 import { Route as ApiPublicNowpaymentsPollRouteImport } from './routes/api/public/nowpayments-poll'
+import { Route as ApiPublicNumberFeeNoticesRouteImport } from './routes/api.public.number-fee-notices'
 import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api.public.paystack-webhook'
 import { Route as ApiPublicPollCarrierBalanceRouteImport } from './routes/api.public.poll-carrier-balance'
 import { Route as ApiPublicPollVerificationsRouteImport } from './routes/api.public.poll-verifications'
@@ -863,6 +864,12 @@ const ApiPublicNowpaymentsPollRoute =
     path: '/api/public/nowpayments-poll',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicNumberFeeNoticesRoute =
+  ApiPublicNumberFeeNoticesRouteImport.update({
+    id: '/api/public/number-fee-notices',
+    path: '/api/public/number-fee-notices',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaystackWebhookRoute =
   ApiPublicPaystackWebhookRouteImport.update({
     id: '/api/public/paystack-webhook',
@@ -1511,6 +1518,7 @@ export interface FileRoutesByFullPath {
   '/api/public/lifecycle-tick': typeof ApiPublicLifecycleTickRoute
   '/api/public/nowpayments-ipn': typeof ApiPublicNowpaymentsIpnRoute
   '/api/public/nowpayments-poll': typeof ApiPublicNowpaymentsPollRoute
+  '/api/public/number-fee-notices': typeof ApiPublicNumberFeeNoticesRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/poll-carrier-balance': typeof ApiPublicPollCarrierBalanceRoute
   '/api/public/poll-verifications': typeof ApiPublicPollVerificationsRoute
@@ -1718,6 +1726,7 @@ export interface FileRoutesByTo {
   '/api/public/lifecycle-tick': typeof ApiPublicLifecycleTickRoute
   '/api/public/nowpayments-ipn': typeof ApiPublicNowpaymentsIpnRoute
   '/api/public/nowpayments-poll': typeof ApiPublicNowpaymentsPollRoute
+  '/api/public/number-fee-notices': typeof ApiPublicNumberFeeNoticesRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/poll-carrier-balance': typeof ApiPublicPollCarrierBalanceRoute
   '/api/public/poll-verifications': typeof ApiPublicPollVerificationsRoute
@@ -1934,6 +1943,7 @@ export interface FileRoutesById {
   '/api/public/lifecycle-tick': typeof ApiPublicLifecycleTickRoute
   '/api/public/nowpayments-ipn': typeof ApiPublicNowpaymentsIpnRoute
   '/api/public/nowpayments-poll': typeof ApiPublicNowpaymentsPollRoute
+  '/api/public/number-fee-notices': typeof ApiPublicNumberFeeNoticesRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/poll-carrier-balance': typeof ApiPublicPollCarrierBalanceRoute
   '/api/public/poll-verifications': typeof ApiPublicPollVerificationsRoute
@@ -2149,6 +2159,7 @@ export interface FileRouteTypes {
     | '/api/public/lifecycle-tick'
     | '/api/public/nowpayments-ipn'
     | '/api/public/nowpayments-poll'
+    | '/api/public/number-fee-notices'
     | '/api/public/paystack-webhook'
     | '/api/public/poll-carrier-balance'
     | '/api/public/poll-verifications'
@@ -2356,6 +2367,7 @@ export interface FileRouteTypes {
     | '/api/public/lifecycle-tick'
     | '/api/public/nowpayments-ipn'
     | '/api/public/nowpayments-poll'
+    | '/api/public/number-fee-notices'
     | '/api/public/paystack-webhook'
     | '/api/public/poll-carrier-balance'
     | '/api/public/poll-verifications'
@@ -2571,6 +2583,7 @@ export interface FileRouteTypes {
     | '/api/public/lifecycle-tick'
     | '/api/public/nowpayments-ipn'
     | '/api/public/nowpayments-poll'
+    | '/api/public/number-fee-notices'
     | '/api/public/paystack-webhook'
     | '/api/public/poll-carrier-balance'
     | '/api/public/poll-verifications'
@@ -2736,6 +2749,7 @@ export interface RootRouteChildren {
   ApiPublicLifecycleTickRoute: typeof ApiPublicLifecycleTickRoute
   ApiPublicNowpaymentsIpnRoute: typeof ApiPublicNowpaymentsIpnRoute
   ApiPublicNowpaymentsPollRoute: typeof ApiPublicNowpaymentsPollRoute
+  ApiPublicNumberFeeNoticesRoute: typeof ApiPublicNumberFeeNoticesRoute
   ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
   ApiPublicPollCarrierBalanceRoute: typeof ApiPublicPollCarrierBalanceRoute
   ApiPublicPollVerificationsRoute: typeof ApiPublicPollVerificationsRoute
@@ -3624,6 +3638,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/nowpayments-poll'
       fullPath: '/api/public/nowpayments-poll'
       preLoaderRoute: typeof ApiPublicNowpaymentsPollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/number-fee-notices': {
+      id: '/api/public/number-fee-notices'
+      path: '/api/public/number-fee-notices'
+      fullPath: '/api/public/number-fee-notices'
+      preLoaderRoute: typeof ApiPublicNumberFeeNoticesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/paystack-webhook': {
@@ -4660,6 +4681,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLifecycleTickRoute: ApiPublicLifecycleTickRoute,
   ApiPublicNowpaymentsIpnRoute: ApiPublicNowpaymentsIpnRoute,
   ApiPublicNowpaymentsPollRoute: ApiPublicNowpaymentsPollRoute,
+  ApiPublicNumberFeeNoticesRoute: ApiPublicNumberFeeNoticesRoute,
   ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
   ApiPublicPollCarrierBalanceRoute: ApiPublicPollCarrierBalanceRoute,
   ApiPublicPollVerificationsRoute: ApiPublicPollVerificationsRoute,

@@ -568,6 +568,13 @@
       "when": 1797932029517,
       "tag": "0080_campaign_content_review_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798409063282,
+      "tag": "0081_number_fee_charge_on_credit",
+      "breakpoints": true
     }
   ]
 }

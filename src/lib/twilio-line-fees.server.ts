@@ -35,7 +35,7 @@ export function overdueNoticeCopy(stage: number, o: { phoneNumber: string; feeUs
   const fee = `$${o.feeUsd.toFixed(2)}`;
   const when = fmtDate(o.removalAt);
   const left = o.daysLeft <= 1 ? "less than a day" : `${o.daysLeft} days`;
-  const pay = `Add credit to your balance and the ${fee} fee is taken automatically within the hour. Sending then works again.`;
+  const pay = `Add credit to your balance and the ${fee} fee is taken automatically within a few minutes. Sending then works again.`;
   if (stage >= 4) return {
     subject: `Last day to keep your number ${o.phoneNumber}`,
     heading: "Last day to keep your number",
