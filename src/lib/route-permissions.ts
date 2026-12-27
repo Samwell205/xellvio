@@ -16,6 +16,7 @@ const ROUTE_PERMS: { prefix: string; exact?: boolean; perm: PermissionKey }[] = 
   { prefix: "/app/segments", perm: "segments" },
   { prefix: "/app/suppressions", perm: "suppressions" },
   { prefix: "/app/setup-sms", perm: "setup_sms" },
+  { prefix: "/app/sms-start", perm: "setup_sms" },
   { prefix: "/app/setup-10dlc", perm: "setup_sms" },
   { prefix: "/app/toll-free-verification", perm: "setup_sms" },
   { prefix: "/app/email-domains", perm: "settings" },

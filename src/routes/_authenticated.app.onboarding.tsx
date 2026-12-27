@@ -1,12 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { AddressAutocomplete } from "@/components/address/AddressAutocomplete";
 import type { AddressParts } from "@/lib/address-autocomplete.functions";
 
@@ -30,7 +28,6 @@ function composeAddress(a: AddressParts) {
   return [a.line1, a.line2, a.city, [a.state, a.postcode].filter((x) => x.trim()).join(" "), a.country]
     .map((x) => x.trim()).filter(Boolean).join(", ");
 }
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -38,10 +35,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Loader2, Phone } from "lucide-react";
-import { getProvisioningStatus, saveBusinessProfile } from "@/lib/account.functions";
+import { CheckCircle2, Loader2, MessageSquareText, PanelsTopLeft, Send, Sparkles, UsersRound, Workflow } from "lucide-react";
+import { ChoiceCard, GuidedHeading, GuidedShell } from "@/components/guided/GuidedShell";
+import { saveBusinessProfile } from "@/lib/account.functions";
 import { getGrowthGoal, saveGrowthGoal } from "@/lib/growth-tenant.functions";
 import { ONBOARDING_GOALS, type OnboardingGoalKey } from "@/lib/growth/taxonomy";
 import { isProfileComplete } from "@/lib/profile-requirements";
@@ -85,12 +83,22 @@ const empty: Form = {
   team_size: "",
 };
 
+const INDUSTRIES = ["Agency / reseller","Automotive","Beauty, salon & spa","Construction","Education & training","Entertainment & events","Financial services","Fitness & wellness","Healthcare & medical","Home services / trades","Insurance","Legal services","Logistics & transportation","Manufacturing","Marketing & advertising","Media & publishing","Non-profit & charity","Professional services","Real estate","Religious organization","Restaurants & hospitality","Retail & ecommerce","Software & technology","Telecommunications","Travel & tourism","Other"];
+const TEAM_SIZES = ["Just me","2–10","11–50","51–200","200+"];
+const TOTAL_STEPS = 5;
+const GOAL_STEP = 3;
+
+/** Adds https:// when a visitor types a bare address such as "mybusiness.com". */
+function withScheme(url: string) {
+  const v = url.trim();
+  return !v || /^https?:\/\//i.test(v) ? v : `https://${v}`;
+}
+
 function OnboardingPage() {
-  const navigate = useNavigate();
   const qc = useQueryClient();
   const [form, setForm] = useState<Form>(empty);
-
-  const provisioningFn = useServerFn(getProvisioningStatus);
+  const [index, setIndex] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const saveProfileFn = useServerFn(saveBusinessProfile);
 
   const account = useQuery({
@@ -106,382 +114,181 @@ function OnboardingPage() {
       ).data,
   });
 
-  const provisioning = useQuery({
-    queryKey: ["provisioning-status"],
-    queryFn: () => provisioningFn(),
-    refetchInterval: 10_000,
-  });
-
-  useEffect(() => {
-    if (!account.data) return;
-    setForm({
-      legal_business_name: account.data.legal_business_name ?? "",
-      business_address: account.data.business_address ?? "",
-      business_reg_number: account.data.business_reg_number ?? "",
-      website_url: account.data.website_url ?? "",
-      privacy_policy_url: account.data.privacy_policy_url ?? "",
-      terms_url: account.data.terms_url ?? "",
-      contact_email: account.data.contact_email ?? account.data.email ?? "",
-      phone: account.data.phone ?? "",
-      industry: (account.data as any).industry ?? "",
-      team_size: (account.data as any).team_size ?? "",
-    });
-  }, [account.data]);
-
   const [addr, setAddr] = useState<AddressParts>(EMPTY_ADDR);
+  const loaded = useRef(false);
   useEffect(() => {
-    const saved = account.data?.business_address;
-    if (saved) setAddr((a) => (a.line1 || a.city ? a : parseAddress(saved)));
-  }, [account.data?.business_address]);
+    const d = account.data;
+    if (!d || loaded.current) return;
+    loaded.current = true;
+    setForm({
+      legal_business_name: d.legal_business_name ?? "",
+      business_address: d.business_address ?? "",
+      business_reg_number: d.business_reg_number ?? "",
+      website_url: d.website_url ?? "",
+      privacy_policy_url: d.privacy_policy_url ?? "",
+      terms_url: d.terms_url ?? "",
+      contact_email: d.contact_email ?? d.email ?? "",
+      phone: d.phone ?? "",
+      industry: d.industry ?? "",
+      team_size: d.team_size ?? "",
+    });
+    if (d.business_address) setAddr(parseAddress(d.business_address));
+    // A business whose details are already saved continues from the goal question.
+    if (isProfileComplete(d)) setIndex(GOAL_STEP);
+  }, [account.data]);
   const setPart = (k: keyof AddressParts) => (v: string) => setAddr((a) => ({ ...a, [k]: v }));
-
-  const status = account.data?.onboarding_status ?? "signup";
-  const a = account.data as any;
-  // Same rule as the dashboard gate: show the form until every required detail is saved.
-  const profileDone = isProfileComplete(a);
-  const [editing, setEditing] = useState(false);
-  const step: 1 | 2 = useMemo(() => (profileDone && !editing ? 2 : 1), [profileDone, editing]);
+  const set = (k: keyof Form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const save = useMutation({
-    mutationFn: async () => {
-      const missing = [["street address", addr.line1], ["city", addr.city], ["country", addr.country]].find(([, v]) => !v.trim());
-      if (missing) throw new Error(`Please enter your ${missing[0]}`);
-      await saveProfileFn({ data: { ...form, business_address: composeAddress(addr) } });
-    },
+    mutationFn: () =>
+      saveProfileFn({
+        data: { ...form, website_url: withScheme(form.website_url), business_address: composeAddress(addr) },
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["account"] });
       qc.invalidateQueries({ queryKey: ["provisioning-status"] });
       qc.invalidateQueries({ queryKey: ["my-session"] });
       track({ event: "onboarding_step_completed", props: { step: "business_profile" } });
-      setEditing(false);
-      toast.success("Business profile saved");
+      setIndex(GOAL_STEP);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      setError(e.message);
+      toast.error(e.message);
+    },
   });
+
+  function problem(): string | null {
+    if (index === 0) {
+      if (!form.legal_business_name.trim()) return "Enter your business name.";
+      if (!/^[^\s.]+\.[^\s]+$/.test(withScheme(form.website_url).replace(/^https?:\/\//i, ""))) return "Enter your website, e.g. mybusiness.com.";
+      if (!form.industry) return "Choose the industry that fits best.";
+    }
+    if (index === 1) {
+      const missing = [["street address", addr.line1], ["city", addr.city], ["country", addr.country]].find(([, v]) => !v?.trim());
+      if (missing) return `Enter your ${missing[0]}.`;
+    }
+    if (index === 2) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) return "Enter a valid contact email.";
+      if (!form.phone.trim()) return "Enter your business phone with its country code.";
+    }
+    return null;
+  }
+
+  function next() {
+    const p = problem();
+    setError(p);
+    if (p) return;
+    if (index === 2) save.mutate();
+    else setIndex((i) => Math.min(i + 1, TOTAL_STEPS - 1));
+  }
 
   if (account.isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="size-6 animate-spin" />
+      <div className="grid min-h-screen place-items-center bg-background">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Loading" />
       </div>
     );
   }
 
+  const lastStep = index === TOTAL_STEPS - 1;
   return (
-    <div className="mx-auto w-full max-w-6xl px-1 pb-16">
-      <div className="grid gap-10 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-14">
-        <aside className="lg:sticky lg:top-8 lg:self-start">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-            Account setup
-          </p>
-          <h1 className="mt-3 text-3xl font-bold leading-[1.1] tracking-tight">
-            {step === 1 ? "Your business, on record." : "Get ready to send."}
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {step === 1
-              ? "Phone networks check these details before your texts go out. It takes about two minutes."
-              : "Your profile is saved. Set up the number your customers will see your messages come from."}
-          </p>
-
-          <ol className="mt-8 space-y-0">
-            <StepBadge n={1} active={step === 1} done={profileDone} label="Business profile" hint="Who you are and how to reach you" />
-            <StepBadge n={2} active={step === 2} done={status === "active"} label="Sending number" hint="The number your texts come from" last />
-          </ol>
-
-          <div className="mt-8 hidden border-t border-border pt-6 lg:block">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Your details stay private. We only share what phone networks need to approve your messages.
-            </p>
+    <GuidedShell
+      title="Welcome to Xellvio"
+      step={index + 1}
+      total={TOTAL_STEPS}
+      onBack={index > 0 ? () => { setError(null); setIndex((i) => i - 1); } : undefined}
+      onNext={lastStep ? undefined : next}
+      nextLabel={index === 2 ? "Save and continue" : "Continue"}
+      busy={save.isPending}
+    >
+      {index === 0 && (
+        <>
+          <GuidedHeading
+            eyebrow="Your business"
+            title="Tell us about your business"
+            text="We use this to set up your account and suggest what to do first."
+          />
+          <div className="space-y-5">
+            <Field id="business-name" label="Business name" required v={form.legal_business_name} on={set("legal_business_name")} placeholder="Your registered business name" autoComplete="organization" />
+            <Field id="website" label="Website" required v={form.website_url} on={set("website_url")} placeholder="mybusiness.com" autoComplete="url" />
+            <PickField label="Industry" v={form.industry} on={set("industry")} options={INDUSTRIES} />
           </div>
-        </aside>
+        </>
+      )}
 
-        <main className="min-w-0 space-y-8">
-          {step === 1 && (
-            <section className="rounded-2xl border border-border bg-card">
-              <header className="border-b border-border px-6 py-5 sm:px-8">
-                <h2 className="text-lg font-semibold">Business details</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Use the details customers and phone networks will recognise.</p>
-              </header>
-
-              <div className="divide-y divide-border">
-                <FormGroup title="Identity" text="The name shown on your account.">
-                  <Field
-                    label="Business name"
-                    required
-                    v={form.legal_business_name}
-                    on={(v) => setForm({ ...form, legal_business_name: v })}
-                    placeholder="Your registered business name"
-                  />
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <PickField label="Industry" v={form.industry} on={(v) => setForm({ ...form, industry: v })}
-                      options={["Agency / reseller","Automotive","Beauty, salon & spa","Construction","Education & training","Entertainment & events","Financial services","Fitness & wellness","Healthcare & medical","Home services / trades","Insurance","Legal services","Logistics & transportation","Manufacturing","Marketing & advertising","Media & publishing","Non-profit & charity","Professional services","Real estate","Religious organization","Restaurants & hospitality","Retail & ecommerce","Software & technology","Telecommunications","Travel & tourism","Other"]} />
-                    <PickField label="Team size" required={false} v={form.team_size} on={(v) => setForm({ ...form, team_size: v })}
-                      options={["Just me","2–10","11–50","51–200","200+"]} />
-                  </div>
-                </FormGroup>
-
-                <FormGroup title="Location" text="Start typing and pick your address from the list.">
-                  <div className="space-y-2">
-                    <FieldLabel label="Street address" required />
-                    <AddressAutocomplete
-                      value={addr.line1}
-                      onChange={setPart("line1")}
-                      onPick={(p) => setAddr(p)}
-                      placeholder="Start typing, e.g. 221 Baker Street"
-                    />
-                  </div>
-                  <Field label="Apartment, suite, unit" v={addr.line2} on={setPart("line2")} placeholder="e.g. Suite 4B" />
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <Field label="City" required v={addr.city} on={setPart("city")} />
-                    <Field label="State / county / region" v={addr.state} on={setPart("state")} />
-                  </div>
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <Field label="Postcode / ZIP" v={addr.postcode} on={setPart("postcode")} />
-                    <Field label="Country" required v={addr.country} on={setPart("country")} />
-                  </div>
-                </FormGroup>
-
-                <FormGroup title="Contact" text="Where customers and our team can reach you.">
-                  <Field
-                    label="Website"
-                    required
-                    v={form.website_url}
-                    on={(v) => setForm({ ...form, website_url: v })}
-                    placeholder="https://"
-                  />
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <Field
-                      label="Contact email"
-                      required
-                      v={form.contact_email}
-                      on={(v) => setForm({ ...form, contact_email: v })}
-                      type="email"
-                    />
-                    <Field
-                      label="Business phone"
-                      required
-                      v={form.phone}
-                      on={(v) => setForm({ ...form, phone: v })}
-                      placeholder="+1 (212) 555-0142"
-                    />
-                  </div>
-                </FormGroup>
-              </div>
-
-              <footer className="flex flex-col-reverse gap-3 border-t border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 rounded-b-2xl">
-                {editing && profileDone && (
-                  <Button variant="ghost" onClick={() => setEditing(false)}>Back</Button>
-                )}
-                <p className="text-xs text-muted-foreground">Fields marked <span className="text-primary">*</span> are needed to continue.</p>
-                <Button size="lg" onClick={() => save.mutate()} disabled={save.isPending}>
-                  {save.isPending && <Loader2 className="size-4 animate-spin mr-2" />}
-                  Save and continue
-                </Button>
-              </footer>
-            </section>
-          )}
-
-          {step === 2 && (
-            <>
-              <SenderStep provisioning={provisioning.data} />
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-                <Button size="lg" variant="outline" onClick={() => { setEditing(true); window.scrollTo({ top: 0 }); }}>
-                  Back to business details
-                </Button>
-                <Button size="lg" onClick={() => navigate({ to: "/app" })}>Go to my dashboard</Button>
-              </div>
-            </>
-          )}
-
-          <GoalPicker />
-        </main>
-      </div>
-    </div>
-  );
-}
-
-function SenderStep({
-  provisioning,
-}: {
-  provisioning:
-    | { hasSubaccount: boolean; hasNumber: boolean; phoneNumber: string | null }
-    | undefined;
-}) {
-  const hasNumber = !!provisioning?.hasNumber;
-  return (
-    <section className="rounded-2xl border border-border bg-card">
-      <header className="border-b border-border px-6 py-5 sm:px-8">
-        <h2 className="text-lg font-semibold">Sending setup</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Get the number your texts will come from.</p>
-      </header>
-      <div className="flex flex-col gap-4 px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <div className="flex gap-4">
-          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
-            <Phone className="size-4" />
-          </span>
-          <div>
-            <h3 className="font-medium">Sending number</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {hasNumber ? (
-                <>Your texts come from <span className="font-mono text-foreground">{provisioning?.phoneNumber}</span></>
-              ) : (
-                "Get a verified toll-free number or request one, then send once it's approved."
-              )}
-            </p>
+      {index === 1 && (
+        <>
+          <GuidedHeading
+            eyebrow="Location"
+            title="Where is your business based?"
+            text="Start typing and pick your address from the list. Phone networks check it before your texts go out."
+          />
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <FieldLabel label="Street address" required />
+              <AddressAutocomplete value={addr.line1} onChange={setPart("line1")} onPick={(p) => setAddr(p)} placeholder="Start typing, e.g. 221 Baker Street" />
+            </div>
+            <Field id="address-2" label="Apartment, suite, unit" v={addr.line2} on={setPart("line2")} placeholder="e.g. Suite 4B" />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field id="city" label="City" required v={addr.city} on={setPart("city")} />
+              <Field id="region" label="State / county / region" v={addr.state} on={setPart("state")} />
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field id="postcode" label="Postcode / ZIP" v={addr.postcode} on={setPart("postcode")} />
+              <Field id="country" label="Country" required v={addr.country} on={setPart("country")} />
+            </div>
           </div>
-        </div>
-        {hasNumber && (
-          <Badge className="self-start">Active</Badge>
-        )}
-      </div>
-    </section>
+        </>
+      )}
+
+      {index === 2 && (
+        <>
+          <GuidedHeading
+            eyebrow="Contact"
+            title="How can customers reach you?"
+            text="Your details stay private. We only share what phone networks need to approve your messages."
+          />
+          <div className="space-y-5">
+            <Field id="contact-email" label="Contact email" required v={form.contact_email} on={set("contact_email")} type="email" autoComplete="email" />
+            <Field id="business-phone" label="Business phone" required v={form.phone} on={set("phone")} placeholder="+1 (212) 555-0142" type="tel" autoComplete="tel" />
+            <PickField label="Team size" required={false} v={form.team_size} on={set("team_size")} options={TEAM_SIZES} />
+          </div>
+        </>
+      )}
+
+      {index === GOAL_STEP && <GoalStep />}
+
+      {lastStep && <ReadyStep businessName={form.legal_business_name} />}
+
+      {error && !lastStep && (
+        <p role="alert" className="mt-6 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </GuidedShell>
   );
 }
 
-function StepBadge({
-  n,
-  active,
-  done,
-  label,
-  hint,
-  last,
-}: {
-  n: number;
-  active: boolean;
-  done: boolean;
-  label: string;
-  hint: string;
-  last?: boolean;
-}) {
+function FieldLabel({ label, required }: { label: string; required?: boolean; htmlFor?: string }) {
   return (
-    <li className="relative flex gap-4 pb-6">
-      {!last && <span className="absolute left-[13px] top-8 bottom-1 w-px bg-border" aria-hidden />}
-      <span
-        className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${done ? "bg-primary text-primary-foreground" : active ? "bg-foreground text-background" : "border border-border bg-background text-muted-foreground"}`}
-      >
-        {done ? <CheckCircle2 className="size-4" /> : n}
-      </span>
-      <div className={active || done ? "" : "opacity-60"}>
-        <div className="text-sm font-medium">{label}</div>
-        <div className="text-xs text-muted-foreground">{hint}</div>
-      </div>
-    </li>
-  );
-}
-
-function FormGroup({ title, text, children }: { title: string; text: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-5 px-6 py-7 sm:px-8 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8">
-      <div>
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
-      </div>
-      <div className="space-y-5">{children}</div>
-    </div>
-  );
-}
-
-function FieldLabel({ label, required }: { label: string; required?: boolean }) {
-  return (
-    <Label className="text-sm font-medium">
+    <span className="block text-sm font-medium">
       {label}
       {required ? <span className="ml-0.5 text-primary">*</span> : <span className="ml-2 text-xs font-normal text-muted-foreground">Optional</span>}
-    </Label>
+    </span>
   );
 }
 
 function Field({
-  label,
-  required,
-  v,
-  on,
-  placeholder,
-  type,
+  id, label, required, v, on, placeholder, type, autoComplete,
 }: {
-  label: string;
-  required?: boolean;
-  v: string;
-  on: (v: string) => void;
-  placeholder?: string;
-  type?: string;
+  id: string; label: string; required?: boolean; v: string; on: (v: string) => void;
+  placeholder?: string; type?: string; autoComplete?: string;
 }) {
   return (
     <div className="space-y-2">
-      <FieldLabel label={label} required={required} />
-      <Input className="h-11" value={v} onChange={(e) => on(e.target.value)} placeholder={placeholder} type={type} />
+      <Label htmlFor={id}><FieldLabel label={label} required={required} /></Label>
+      <Input id={id} className="h-12 text-base" value={v} onChange={(e) => on(e.target.value)} placeholder={placeholder} type={type} autoComplete={autoComplete} />
     </div>
-  );
-}
-
-
-/**
- * Asks what the workspace wants to achieve, then points at the shortest path to
- * that outcome. The answer also records how they first found Xellvio, so the
- * growth dashboard can tell which channels bring in real customers.
- */
-function GoalPicker() {
-  const qc = useQueryClient();
-  const loadGoal = useServerFn(getGrowthGoal);
-  const saveGoal = useServerFn(saveGrowthGoal);
-
-  const goal = useQuery({ queryKey: ["growth-goal"], queryFn: () => loadGoal() });
-
-  const pick = useMutation({
-    mutationFn: (key: OnboardingGoalKey) => {
-      const t = firstTouch();
-      return saveGoal({
-        data: {
-          goal: key,
-          session_id: sessionId(),
-          source: t?.source ?? null,
-          medium: t?.medium ?? null,
-          campaign: t?.campaign ?? null,
-        },
-      });
-    },
-    onSuccess: () => {
-      track({ event: "onboarding_goal_selected" });
-      qc.invalidateQueries({ queryKey: ["growth-goal"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const selected = goal.data?.goal ?? null;
-  const match = ONBOARDING_GOALS.find((g) => g.key === selected) ?? null;
-
-  return (
-    <section className="rounded-2xl border border-dashed border-border px-6 py-6 sm:px-8">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-        <h3 className="text-sm font-semibold">What would you like to do first?</h3>
-        <span className="text-xs text-muted-foreground">Optional · change it any time</span>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {ONBOARDING_GOALS.map((g) => (
-          <button
-            key={g.key}
-            type="button"
-            disabled={pick.isPending}
-            onClick={() => pick.mutate(g.key as OnboardingGoalKey)}
-            className={`rounded-full border px-4 py-2 text-sm transition-colors disabled:opacity-60 ${selected === g.key ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40 hover:bg-muted"}`}
-          >
-            {g.label}
-          </button>
-        ))}
-      </div>
-      {match && (
-        <div className="mt-5 flex flex-col gap-3 rounded-xl bg-muted/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm">
-            <span className="font-medium">Suggested next: </span>
-            <span className="text-muted-foreground">{match.recommend.join(" · ")}</span>
-          </div>
-          {match.href && (
-            <Button asChild size="sm" variant="outline">
-              <a href={match.href} onClick={() => track({ event: "onboarding_recommendation_clicked" })}>Start here</a>
-            </Button>
-          )}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -490,9 +297,119 @@ function PickField({ label, v, on, options, required = true }: { label: string; 
     <div className="space-y-2">
       <FieldLabel label={label} required={required} />
       <Select value={v} onValueChange={on}>
-        <SelectTrigger className="h-11"><SelectValue placeholder="Choose…" /></SelectTrigger>
+        <SelectTrigger className="h-12 text-base" aria-label={label}><SelectValue placeholder="Choose…" /></SelectTrigger>
         <SelectContent>{options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
       </Select>
     </div>
+  );
+}
+
+const GOAL_DETAILS: Record<string, { text: string; icon: typeof Send }> = {
+  grow_audience: { text: "Collect new contacts with sign-up forms and imports.", icon: UsersRound },
+  send_sms: { text: "Reach customers with text campaigns.", icon: Send },
+  landing_pages: { text: "Publish a page that turns visitors into leads.", icon: PanelsTopLeft },
+  automation: { text: "Send the right message automatically.", icon: Workflow },
+  collect_leads: { text: "Capture enquiries and follow up quickly.", icon: Sparkles },
+};
+
+/**
+ * Asks what the business wants to achieve. The answer also records how they
+ * first found Xellvio, so the growth dashboard can tell which channels bring
+ * in real customers.
+ */
+function GoalStep() {
+  const qc = useQueryClient();
+  const loadGoal = useServerFn(getGrowthGoal);
+  const saveGoal = useServerFn(saveGrowthGoal);
+  const goal = useQuery({ queryKey: ["growth-goal"], queryFn: () => loadGoal() });
+
+  const pick = useMutation({
+    mutationFn: (key: OnboardingGoalKey) => {
+      const t = firstTouch();
+      return saveGoal({
+        data: { goal: key, session_id: sessionId(), source: t?.source ?? null, medium: t?.medium ?? null, campaign: t?.campaign ?? null },
+      });
+    },
+    onSuccess: () => {
+      track({ event: "onboarding_goal_selected" });
+      qc.invalidateQueries({ queryKey: ["growth-goal"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const selected = pick.isPending ? pick.variables : goal.data?.goal ?? null;
+
+  return (
+    <>
+      <GuidedHeading
+        eyebrow="Your goal"
+        title="What would you like to do first?"
+        text="Pick one and we'll point you to the quickest way there. You can change it any time, or skip this step."
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {ONBOARDING_GOALS.map((g) => {
+          const d = GOAL_DETAILS[g.key];
+          const Icon = d?.icon ?? Sparkles;
+          return (
+            <ChoiceCard
+              key={g.key}
+              selected={selected === g.key}
+              onClick={() => pick.mutate(g.key as OnboardingGoalKey)}
+              title={g.label}
+              {...(d ? { text: d.text } : {})}
+              icon={<Icon className="size-5" />}
+            />
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function ReadyStep({ businessName }: { businessName: string }) {
+  const loadGoal = useServerFn(getGrowthGoal);
+  const goal = useQuery({ queryKey: ["growth-goal"], queryFn: () => loadGoal() });
+  const match = ONBOARDING_GOALS.find((g) => g.key === goal.data?.goal) ?? null;
+  const showMatch = !!match?.href && match.href !== "/app/setup-sms";
+  return (
+    <>
+      <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <CheckCircle2 className="size-7" />
+      </span>
+      <h1 className="mt-6 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+        {businessName.trim() ? `${businessName.trim()} is ready to go.` : "You're ready to go."}
+      </h1>
+      <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+        Your business details are saved. Set up text messaging next so customers see your name when you write to them.
+      </p>
+
+      <div className="mt-8 space-y-3">
+        <div className="flex flex-col gap-4 rounded-2xl border border-primary/40 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <MessageSquareText className="size-5" />
+            </span>
+            <div>
+              <p className="font-semibold">Set up text messaging</p>
+              <p className="mt-1 text-sm text-muted-foreground">Choose your countries and the name customers see. About three minutes.</p>
+            </div>
+          </div>
+          <Button asChild size="lg" className="shrink-0"><Link to="/app/sms-start">Start setup</Link></Button>
+        </div>
+
+        {showMatch && match && (
+          <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-semibold">{match.label}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{match.recommend.join(" · ")}</p>
+            </div>
+            <Button asChild size="lg" variant="outline" className="shrink-0">
+              <a href={match.href} onClick={() => track({ event: "onboarding_recommendation_clicked" })}>Start here</a>
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <Button asChild variant="ghost" size="lg" className="mt-6"><Link to="/app">Go to my dashboard</Link></Button>
+    </>
   );
 }

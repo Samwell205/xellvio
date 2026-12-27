@@ -514,3 +514,8 @@ body:has(.marketing-nav) .legal-prose :is(h1,h2,h3) { letter-spacing: 0; scroll-
 .admin-data-page [aria-label="Review status"] button[aria-pressed="false"] { color: var(--foreground); }
 .admin-data-page table th:last-child, .admin-data-page table td:last-child { position: sticky; right: 0; background: var(--card); }
 .admin-data-page table th:last-child { background: var(--muted); }
+
+/* Guided, one-step-at-a-time screens (welcome steps, text-messaging setup). */
+@keyframes guided-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.guided-rise { animation: guided-rise .45s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .guided-rise { animation: none; } }

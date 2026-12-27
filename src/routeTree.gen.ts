@@ -118,6 +118,7 @@ import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppSetup10dlcRouteImport } from './routes/_authenticated.app.setup-10dlc'
 import { Route as AuthenticatedAppSetupSmsRouteImport } from './routes/_authenticated.app.setup-sms'
 import { Route as AuthenticatedAppSignupFormsRouteImport } from './routes/_authenticated.app.signup-forms'
+import { Route as AuthenticatedAppSmsStartRouteImport } from './routes/_authenticated.app.sms-start'
 import { Route as AuthenticatedAppSuppressionsRouteImport } from './routes/_authenticated.app.suppressions'
 import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated.app.team'
 import { Route as AuthenticatedAppTollFreeVerificationRouteImport } from './routes/_authenticated.app.toll-free-verification'
@@ -799,6 +800,12 @@ const AuthenticatedAppSignupFormsRoute =
   AuthenticatedAppSignupFormsRouteImport.update({
     id: '/signup-forms',
     path: '/signup-forms',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppSmsStartRoute =
+  AuthenticatedAppSmsStartRouteImport.update({
+    id: '/sms-start',
+    path: '/sms-start',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppSuppressionsRoute =
@@ -1493,6 +1500,7 @@ export interface FileRoutesByFullPath {
   '/app/setup-10dlc': typeof AuthenticatedAppSetup10dlcRoute
   '/app/setup-sms': typeof AuthenticatedAppSetupSmsRoute
   '/app/signup-forms': typeof AuthenticatedAppSignupFormsRoute
+  '/app/sms-start': typeof AuthenticatedAppSmsStartRoute
   '/app/suppressions': typeof AuthenticatedAppSuppressionsRoute
   '/app/team': typeof AuthenticatedAppTeamRoute
   '/app/toll-free-verification': typeof AuthenticatedAppTollFreeVerificationRoute
@@ -1699,6 +1707,7 @@ export interface FileRoutesByTo {
   '/app/setup-10dlc': typeof AuthenticatedAppSetup10dlcRoute
   '/app/setup-sms': typeof AuthenticatedAppSetupSmsRoute
   '/app/signup-forms': typeof AuthenticatedAppSignupFormsRoute
+  '/app/sms-start': typeof AuthenticatedAppSmsStartRoute
   '/app/suppressions': typeof AuthenticatedAppSuppressionsRoute
   '/app/team': typeof AuthenticatedAppTeamRoute
   '/app/toll-free-verification': typeof AuthenticatedAppTollFreeVerificationRoute
@@ -1914,6 +1923,7 @@ export interface FileRoutesById {
   '/_authenticated/app/setup-10dlc': typeof AuthenticatedAppSetup10dlcRoute
   '/_authenticated/app/setup-sms': typeof AuthenticatedAppSetupSmsRoute
   '/_authenticated/app/signup-forms': typeof AuthenticatedAppSignupFormsRoute
+  '/_authenticated/app/sms-start': typeof AuthenticatedAppSmsStartRoute
   '/_authenticated/app/suppressions': typeof AuthenticatedAppSuppressionsRoute
   '/_authenticated/app/team': typeof AuthenticatedAppTeamRoute
   '/_authenticated/app/toll-free-verification': typeof AuthenticatedAppTollFreeVerificationRoute
@@ -2128,6 +2138,7 @@ export interface FileRouteTypes {
     | '/app/setup-10dlc'
     | '/app/setup-sms'
     | '/app/signup-forms'
+    | '/app/sms-start'
     | '/app/suppressions'
     | '/app/team'
     | '/app/toll-free-verification'
@@ -2334,6 +2345,7 @@ export interface FileRouteTypes {
     | '/app/setup-10dlc'
     | '/app/setup-sms'
     | '/app/signup-forms'
+    | '/app/sms-start'
     | '/app/suppressions'
     | '/app/team'
     | '/app/toll-free-verification'
@@ -2548,6 +2560,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/setup-10dlc'
     | '/_authenticated/app/setup-sms'
     | '/_authenticated/app/signup-forms'
+    | '/_authenticated/app/sms-start'
     | '/_authenticated/app/suppressions'
     | '/_authenticated/app/team'
     | '/_authenticated/app/toll-free-verification'
@@ -3536,6 +3549,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSignupFormsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/sms-start': {
+      id: '/_authenticated/app/sms-start'
+      path: '/sms-start'
+      fullPath: '/app/sms-start'
+      preLoaderRoute: typeof AuthenticatedAppSmsStartRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/suppressions': {
       id: '/_authenticated/app/suppressions'
       path: '/suppressions'
@@ -4445,6 +4465,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppSetup10dlcRoute: typeof AuthenticatedAppSetup10dlcRoute
   AuthenticatedAppSetupSmsRoute: typeof AuthenticatedAppSetupSmsRoute
   AuthenticatedAppSignupFormsRoute: typeof AuthenticatedAppSignupFormsRoute
+  AuthenticatedAppSmsStartRoute: typeof AuthenticatedAppSmsStartRoute
   AuthenticatedAppSuppressionsRoute: typeof AuthenticatedAppSuppressionsRoute
   AuthenticatedAppTeamRoute: typeof AuthenticatedAppTeamRoute
   AuthenticatedAppTollFreeVerificationRoute: typeof AuthenticatedAppTollFreeVerificationRoute
@@ -4483,6 +4504,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppSetup10dlcRoute: AuthenticatedAppSetup10dlcRoute,
   AuthenticatedAppSetupSmsRoute: AuthenticatedAppSetupSmsRoute,
   AuthenticatedAppSignupFormsRoute: AuthenticatedAppSignupFormsRoute,
+  AuthenticatedAppSmsStartRoute: AuthenticatedAppSmsStartRoute,
   AuthenticatedAppSuppressionsRoute: AuthenticatedAppSuppressionsRoute,
   AuthenticatedAppTeamRoute: AuthenticatedAppTeamRoute,
   AuthenticatedAppTollFreeVerificationRoute:

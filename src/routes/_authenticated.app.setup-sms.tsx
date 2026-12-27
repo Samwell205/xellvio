@@ -150,6 +150,9 @@ function SetupSmsPage() {
               Choose how your business appears on customers' phones. Outside the US & Canada, send one-way with your
               sender name straight away, or buy a number so customers can reply.
             </p>
+            <Button asChild className="mt-2">
+              <Link to="/app/sms-start">Start guided setup <ArrowRight className="ml-1 size-4" /></Link>
+            </Button>
           </div>
           <div className="flex items-center gap-4">
             <div className="relative size-20">

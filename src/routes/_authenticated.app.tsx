@@ -103,7 +103,9 @@ function AppShell() {
 }
 
 function AppShellInner() {
-  const onboardingPath = useRouterState({ select: (st) => st.location.pathname }) === "/app/onboarding";
+  const shellPath = useRouterState({ select: (st) => st.location.pathname });
+  // Guided, full-screen steps: no sidebar or top bar.
+  const onboardingPath = shellPath === "/app/onboarding" || shellPath === "/app/sms-start";
   // Ensure this tenant has a carrier messaging profile provisioned.
   // Idempotent: no-op if already set. Covers new signups AND existing users.
   const provisioned = useRef(false);
@@ -119,9 +121,7 @@ function AppShellInner() {
 
   if (onboardingPath) {
     return (
-      <div className="min-h-screen bg-muted/30 px-4 py-10">
-        <PermissionGuard><Outlet /></PermissionGuard>
-      </div>
+      <PermissionGuard><Outlet /></PermissionGuard>
     );
   }
   return (
