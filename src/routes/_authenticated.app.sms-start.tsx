@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
+import * as CountryFlags from "country-flag-icons/react/3x2";
 import { toast } from "sonner";
 import { Check, CheckCircle2, ChevronDown, Clock, Loader2, Phone, X } from "lucide-react";
 import { GuidedHeading, GuidedShell } from "@/components/guided/GuidedShell";
@@ -32,8 +33,10 @@ export const Route = createFileRoute("/_authenticated/app/sms-start")({
   component: SmsStartPage,
 });
 
-const flag = (iso: string) =>
-  String.fromCodePoint(...iso.toUpperCase().split("").map((c) => 127397 + c.charCodeAt(0)));
+function CountryFlag({ iso }: { iso: string }) {
+  const Flag = CountryFlags[iso.toUpperCase() as keyof typeof CountryFlags];
+  return Flag ? <Flag aria-hidden="true" data-testid={`country-flag-${iso}`} className="inline-block h-4 w-6 shrink-0 rounded-xs object-cover ring-1 ring-border/50" /> : null;
+}
 const countryName = (iso: string) => COUNTRY_BY_ISO[iso]?.name ?? iso;
 
 type StepKey = "countries" | "contact" | "privacy" | "sender";
@@ -289,8 +292,8 @@ function SmsStartPage() {
             <div className="space-y-2">
               <Label htmlFor="sender-name" className="flex flex-wrap items-center gap-2 text-sm font-medium">
                 Sender name
-                <span className="text-xs font-normal text-muted-foreground">
-                  {split.sender_name.slice(0, 3).map((cc) => flag(cc)).join(" ")}
+                <span className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                  {split.sender_name.slice(0, 3).map((cc) => <CountryFlag key={cc} iso={cc} />)}
                   {split.sender_name.length > 3 ? ` +${split.sender_name.length - 3}` : ""}
                 </span>
               </Label>
@@ -369,7 +372,7 @@ function CountryPicker({
           <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
             {value.map((cc) => (
               <span key={cc} className="inline-flex items-center gap-1.5 rounded-md bg-muted py-1 pl-2 pr-1 text-sm">
-                <span aria-hidden>{flag(cc)}</span>
+                <CountryFlag iso={cc} />
                 {countryName(cc)}
                 <button type="button" aria-label={`Remove ${countryName(cc)}`} className="grid size-5 place-items-center rounded hover:bg-background" onClick={() => toggle(cc)}>
                   <X className="size-3.5" />
@@ -403,7 +406,7 @@ function CountryPicker({
                     <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border ${picked ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}>
                       {picked && <Check className="size-3" />}
                     </span>
-                    <span aria-hidden>{flag(c.iso)}</span>
+                    <CountryFlag iso={c.iso} />
                     <span className="min-w-0">
                       <span className="block">{c.name}</span>
                       {path === "number" && <span className="block text-xs text-muted-foreground">Needs a verified number.</span>}
