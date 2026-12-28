@@ -265,12 +265,9 @@ function AuthPage() {
     return () => sub.subscription.unsubscribe();
   }, [navigate]);
 
-  const focused = mode === "signup" || !!confirmationEmail;
-
   return (
-    <div className={`min-h-screen bg-background ${focused ? "flex flex-col" : "grid md:grid-cols-2"}`}>
-      {focused && <header className="flex items-center justify-between border-b border-border/60 px-6 py-5 sm:px-10"><Logo /><span className="text-xs font-medium text-muted-foreground">Let’s grow your business.</span></header>}
-      <div className={`brand-video-surface relative hidden overflow-hidden ${focused ? "" : "md:block"}`} aria-hidden="true">
+    <div className="min-h-screen grid bg-background md:grid-cols-2">
+      <div className="brand-video-surface relative hidden overflow-hidden md:block" aria-hidden="true">
         <video
           autoPlay
           loop
@@ -283,8 +280,8 @@ function AuthPage() {
           <source src={loginGlobeWebmAsset.url} type="video/webm" />
         </video>
       </div>
-      <main className={`flex flex-col items-center px-5 py-10 sm:px-8 sm:py-14 ${focused ? "flex-1" : "justify-center"}`}>
-        <div className={`brand-video-surface relative mb-6 h-56 w-full overflow-hidden ${focused ? "hidden" : "md:hidden"}`} aria-hidden="true">
+      <main className="flex flex-col items-center justify-center px-5 py-8 sm:px-8 md:py-10">
+        <div className="brand-video-surface md:hidden relative mb-5 h-48 w-full overflow-hidden" aria-hidden="true">
           <video
             autoPlay
             loop
@@ -298,16 +295,21 @@ function AuthPage() {
             <source src={loginGlobeWebmAsset.url} type="video/webm" />
           </video>
         </div>
-        <Card className="w-full max-w-[480px] gap-0 rounded-2xl border-border/80 bg-card p-6 shadow-none sm:p-10 [&_input:not([type=checkbox])]:h-12 [&_input:not([type=checkbox])]:rounded-lg [&_input:not([type=checkbox])]:shadow-none [&_label]:font-medium">
-          <div className={`${focused ? "hidden" : "md:hidden"} mb-6`}>
+        <Card className="card-elevated w-full max-w-[440px] gap-0 rounded-2xl border-border/80 bg-card p-6 sm:p-8 [&_input:not([type=checkbox])]:h-11 [&_input:not([type=checkbox])]:rounded-lg [&_label]:text-[13px] [&_label]:font-medium">
+          <div className="md:hidden mb-5">
             <Logo />
           </div>
-          {confirmationEmail && <div className="mb-5 flex size-12 items-center justify-center rounded-xl bg-brand-green-soft text-primary"><MailCheck className="size-6" aria-hidden="true" /></div>}
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-[32px]">
-            {confirmationEmail ? "Check your email" : mode === "signin" ? "Welcome back" : "Your next chapter starts here."}
+          {confirmationEmail && <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-brand-green-soft text-primary"><MailCheck className="size-5" aria-hidden="true" /></div>}
+          {!confirmationEmail && mode === "signup" && (
+            <span className="mb-3 inline-flex w-fit items-center rounded-full bg-brand-green-soft px-3 py-1 text-xs font-medium text-primary">
+              50 free credits included
+            </span>
+          )}
+          <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
+            {confirmationEmail ? "Check your email" : mode === "signin" ? "Welcome back" : "Create your account"}
           </h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            {confirmationEmail ? "One last step before you’re in." : mode === "signin" ? "Sign in to continue growing with Xellvio." : "Create your Xellvio account and connect with your customers. Get 50 free credits to start."}
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {confirmationEmail ? "One last step before you’re in." : mode === "signin" ? "Sign in to continue growing with Xellvio." : "Start reaching customers by SMS and email in minutes."}
           </p>
           {search.invite && (
             <div className="mt-4 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
@@ -318,14 +320,14 @@ function AuthPage() {
           )}
           {!confirmationEmail && <><Button
             variant="outline"
-            className="w-full mt-7 h-12 rounded-lg gap-2.5 font-medium shadow-none"
+            className="w-full mt-5 h-11 rounded-lg gap-2.5 font-medium"
             onClick={handleGoogle}
             disabled={loading}
             type="button"
           >
             <GoogleIcon /> Continue with Google
           </Button>
-          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
             <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
           </div></>}
           {confirmationEmail ? (
@@ -342,19 +344,19 @@ function AuthPage() {
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 10))}
                 />
-                <Button type="submit" className="w-full" disabled={loading || otp.length < 6}>
+                <Button type="submit" className="w-full h-11 rounded-lg font-semibold" disabled={loading || otp.length < 6}>
                   {loading && <Loader2 className="size-4 animate-spin mr-2" />}Verify and continue
                 </Button>
               </form>
               {errorMsg && <p role="alert" className="text-sm text-destructive">{errorMsg}</p>}
-              <Button variant="outline" className="w-full" onClick={resendConfirmation} disabled={loading || retrySeconds > 0}>
+              <Button variant="outline" className="w-full h-11 rounded-lg" onClick={resendConfirmation} disabled={loading || retrySeconds > 0}>
                 {retrySeconds > 0 ? `Resend code in ${retrySeconds}s` : "Resend code"}
               </Button>
-              <Button variant="outline" className="w-full" onClick={() => { setConfirmationEmail(null); setMode("signin"); setErrorMsg(null); }}>
+              <Button variant="outline" className="w-full h-11 rounded-lg" onClick={() => { setConfirmationEmail(null); setMode("signin"); setErrorMsg(null); }}>
                 Back to sign in
               </Button>
             </div>
-          ) : <form onSubmit={handleSubmit} className="space-y-5">
+          ) : <form onSubmit={handleSubmit} className="space-y-4">
             {errorMsg && (
               <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
                 {errorMsg}
@@ -391,6 +393,7 @@ function AuthPage() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
+                  placeholder={mode === "signup" ? "At least 12 characters" : "Enter your password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -420,6 +423,7 @@ function AuthPage() {
                   <Input
                     id="confirmPassword"
                     type={showPassword ? "text" : "password"}
+                    placeholder="Re-enter your password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
@@ -488,7 +492,7 @@ function AuthPage() {
             )}
             <Button
               type="submit"
-              className="w-full h-12 rounded-lg font-semibold shadow-none"
+              className="w-full h-11 rounded-lg font-semibold"
               disabled={loading || retrySeconds > 0 || passwordMismatch || (mode === "signup" && !termsAccepted)}
             >
               {loading && <Loader2 className="size-4 animate-spin mr-2" />}
@@ -496,7 +500,7 @@ function AuthPage() {
               {!loading && retrySeconds === 0 && <ArrowRight className="ml-2 size-4" aria-hidden="true" />}
             </Button>
           </form>}
-          {!confirmationEmail && <p className="mt-7 text-center text-sm text-muted-foreground">
+          {!confirmationEmail && <p className="mt-5 text-center text-sm text-muted-foreground">
             {mode === "signin" ? "No account?" : "Have an account?"}{" "}
             <button
               type="button"
@@ -511,7 +515,6 @@ function AuthPage() {
             </button>
           </p>}
         </Card>
-        {mode === "signup" && !confirmationEmail && <p className="mt-6 text-center text-xs text-muted-foreground">A little connection. A lot of possibility.</p>}
       </main>
     </div>
   );
