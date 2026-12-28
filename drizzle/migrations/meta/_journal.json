@@ -575,6 +575,13 @@
       "when": 1798409063282,
       "tag": "0081_number_fee_charge_on_credit",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798465677922,
+      "tag": "0082_security_permissions_hardening",
+      "breakpoints": true
     }
   ]
 }

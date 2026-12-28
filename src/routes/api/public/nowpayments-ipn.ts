@@ -100,11 +100,16 @@ export const Route = createFileRoute("/api/public/nowpayments-ipn")({
             }
           }
 
-        } else if (status === "failed" || status === "expired" || status === "refunded") {
+        } else if (status === "refunded") {
+          // The provider returned the money: take the credits back once (never below zero).
+          const { reverseRefundedNowPayment } = await import("@/lib/nowpayments-short.server");
+          await reverseRefundedNowPayment(payment.id, meta);
+        } else if (status === "failed" || status === "expired") {
           await supabaseAdmin
             .from("payments")
-            .update({ status: status === "refunded" ? "refunded" : "failed", admin_note: `NOWPayments ${status}`, metadata: meta })
-            .eq("id", payment.id);
+            .update({ status: "failed", admin_note: `NOWPayments ${status}`, metadata: meta })
+            .eq("id", payment.id)
+            .neq("status", "paid");
         } else if (status === "partially_paid") {
           // Owner rule: a short top-up is credited for the share that arrived.
           const { creditShortNowPayment } = await import("@/lib/nowpayments-short.server");

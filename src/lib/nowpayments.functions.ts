@@ -360,12 +360,19 @@ export async function reconcileOneNowPayment(payment: {
   }
 
 
-  if (status === "failed" || status === "expired" || status === "refunded") {
+  if (status === "refunded") {
+    // The provider returned the money: take the credits back once (never below zero).
+    const { reverseRefundedNowPayment } = await import("./nowpayments-short.server");
+    await reverseRefundedNowPayment(payment.id, meta);
+    return { status: "refunded" as const };
+  }
+  if (status === "failed" || status === "expired") {
     await supabaseAdmin
       .from("payments")
-      .update({ status: status === "refunded" ? "refunded" : "failed", admin_note: `NOWPayments ${status}`, metadata: meta })
-      .eq("id", payment.id);
-    return { status: status as "failed" | "expired" | "refunded" };
+      .update({ status: "failed", admin_note: `NOWPayments ${status}`, metadata: meta })
+      .eq("id", payment.id)
+      .neq("status", "paid");
+    return { status: status as "failed" | "expired" };
   }
 
   if (status === "partially_paid") {

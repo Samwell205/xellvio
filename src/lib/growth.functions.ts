@@ -7,6 +7,14 @@ async function acct(userId: string) {
   return (await resolveActingAccount(userId)).accountId;
 }
 
+/** Changing or deleting pages and forms needs edit authority; view-only teammates may only read. */
+async function editAcct(userId: string) {
+  const { resolveActingAccount, assertCanEdit } = await import("./acting-account.server");
+  const acting = await resolveActingAccount(userId);
+  assertCanEdit(acting);
+  return acting.accountId;
+}
+
 function slugify(s: string) {
   const base = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "page";
   return `${base}-${Math.random().toString(36).slice(2, 7)}`;
@@ -87,7 +95,7 @@ export const saveLandingPage = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => PageSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { id, ...rest } = data;
     if (id) {
       const { data: existing } = await supabaseAdmin
@@ -127,7 +135,7 @@ export const deleteLandingPage = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { error } = await supabaseAdmin.from("landing_pages").delete().eq("id", data.id).eq("account_id", accountId);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -138,7 +146,7 @@ export const duplicateLandingPage = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { data: src } = await supabaseAdmin
       .from("landing_pages")
       .select("*")
@@ -174,7 +182,7 @@ export const saveSignupForm = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => FormSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { id, ...rest } = data;
     if (id) {
       const { data: existing } = await supabaseAdmin
@@ -214,7 +222,7 @@ export const deleteSignupForm = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { error } = await supabaseAdmin.from("signup_forms").delete().eq("id", data.id).eq("account_id", accountId);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -225,7 +233,7 @@ export const duplicateSignupForm = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { data: src } = await supabaseAdmin
       .from("signup_forms")
       .select("*")

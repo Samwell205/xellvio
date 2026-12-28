@@ -56,3 +56,15 @@ export async function creditShortNowPayment(payment: ShortPayment, record: any, 
   }
   return credited;
 }
+
+/**
+ * A provider-verified refund: mark the payment refunded and remove the credits
+ * it added, once, inside one database transaction (reverse_refunded_payment).
+ */
+export async function reverseRefundedNowPayment(paymentId: string, meta: Record<string, unknown>): Promise<void> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as any;
+  const { error } = await db.rpc("reverse_refunded_payment", { _payment_id: paymentId, _note: "NOWPayments refunded" });
+  if (error) throw new Error(error.message);
+  await db.from("payments").update({ metadata: meta }).eq("id", paymentId);
+}

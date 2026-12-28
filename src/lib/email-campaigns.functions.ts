@@ -3,10 +3,12 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { emailDraftSchema, bundleQuote, emailSenderDomain } from "./email-campaign-rules";
 
-async function access(userId: string, billing = false) {
-  const { resolveActingAccount, assertPermission } = await import("./acting-account.server");
+async function access(userId: string, billing = false, edit = false) {
+  const { resolveActingAccount, assertPermission, assertCanEdit } = await import("./acting-account.server");
   const acting = await resolveActingAccount(userId);
   assertPermission(acting, billing ? "billing" : "campaigns");
+  // Changing, deleting or sending needs edit authority; view-only teammates may only read.
+  if (edit) assertCanEdit(acting, billing ? "billing" : "campaigns");
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   return { accountId: acting.accountId, db };
 }
@@ -31,7 +33,7 @@ export const listEmailCampaigns = createServerFn({ method: "GET" }).middleware([
 // queued or sending campaigns are never touched — their records and reports
 // must survive for billing and compliance.
 export const deleteEmailCampaigns = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(d)).handler(async ({ data, context }) => {
-  const { accountId, db } = await access(context.userId);
+  const { accountId, db } = await access(context.userId, false, true);
   const { data: owned, error } = await db.from("email_campaigns").select("id").eq("account_id", accountId).in("id", data.ids).in("status", ["draft", "cancelled"]);
   if (error) throw error;
   const ids = (owned ?? []).map((r) => r.id as string);
@@ -52,7 +54,7 @@ export const getEmailCampaign = createServerFn({ method: "GET" }).middleware([re
   return { campaign: c, report: report as Record<string, number>, failures: failures ?? [] };
 });
 export const saveEmailCampaign = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => emailDraftSchema.parse(d)).handler(async ({ data, context }) => {
-  const { accountId, db } = await access(context.userId);
+  const { accountId, db } = await access(context.userId, false, true);
   if (data.list_id) {
     const { data: list } = await db.from("contact_lists").select("id").eq("account_id", accountId).eq("id", data.list_id).maybeSingle();
     if (!list) throw new Error("This audience no longer exists.");
@@ -65,7 +67,7 @@ export const saveEmailCampaign = createServerFn({ method: "POST" }).middleware([
   if (result.error) throw result.error; return { id: data.id };
 });
 export const launchEmailCampaign = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.string().uuid(), schedule: z.string().datetime().nullable(), confirmed: z.literal(true) }).parse(d)).handler(async ({ data, context }) => {
-  const { accountId, db } = await access(context.userId);
+  const { accountId, db } = await access(context.userId, false, true);
   const { data: c, error } = await db.from("email_campaigns").select("*").eq("id", data.id).eq("account_id", accountId).single();
   if (error) throw error;
   if (data.schedule && new Date(data.schedule).getTime() < Date.now()) throw new Error("Choose a future send time.");
@@ -79,7 +81,7 @@ export const launchEmailCampaign = createServerFn({ method: "POST" }).middleware
   return { total, queued: true };
 });
 export const changeEmailCampaignStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.string().uuid(), status: z.enum(["paused", "queued", "cancelled"]) }).parse(d)).handler(async ({ data, context }) => {
-  const { accountId, db } = await access(context.userId);
+  const { accountId, db } = await access(context.userId, false, true);
   const { data: c, error: readError } = await db.from("email_campaigns").select("*").eq("id", data.id).eq("account_id", accountId).single();
   if (readError) throw readError;
   if (data.status === "queued") {
@@ -106,7 +108,7 @@ export const cancelEmailBundleRenewal = createServerFn({ method: "POST" }).middl
   if (error) throw error; return { ok: true };
 });
 export const sendEmailTest = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.string().uuid(), email: z.string().email(), confirmed: z.literal(true) }).parse(d)).handler(async ({ data, context }) => {
-  const { accountId, db } = await access(context.userId);
+  const { accountId, db } = await access(context.userId, false, true);
   // Test emails may only go to the signed-in user or a teammate on this business.
   const target = data.email.trim().toLowerCase();
   const ownEmail = String((context as any).claims?.email ?? "").toLowerCase();

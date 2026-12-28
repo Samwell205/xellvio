@@ -9407,6 +9407,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_account_permission: {
+        Args: { _account_id: string; _key: string }
+        Returns: boolean
+      }
       has_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
@@ -9545,6 +9549,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      reverse_refunded_payment: {
+        Args: { _note: string; _payment_id: string }
+        Returns: number
       }
       save_smart_sending_settings: {
         Args: { _account: string; _enabled: boolean; _hours: number }

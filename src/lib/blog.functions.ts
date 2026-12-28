@@ -83,6 +83,8 @@ export const blogMediaAction=createServerFn({method:'POST'}).middleware([require
   if(data.action==='rename'){const {error}=await db.from('media_assets').update({name:data.name,alt_text:data.alt}).eq('id',data.id);if(error)throw new Error(error.message);return {ok:true};}
   const {count}=await db.from('content_posts').select('id',{count:'exact',head:true}).or(`featured_image.eq.${asset.url},og_image.eq.${asset.url},body.ilike.%${asset.url}%`);
   if(count)throw new Error('This image is used by an article; remove it from the article first');
+  // The stored path is editable by its row owner, so never trust it: only a file inside the uploader's own blog folder may be removed.
+  if(!String(asset.storage_path??'').startsWith(`${asset.created_by}/blog/`) || String(asset.storage_path).includes('..') || asset.url!==`/api/public/media/${asset.storage_path}`)throw new Error('This image record is not valid and cannot be deleted here');
   const {error}=await db.storage.from('tenant-media').remove([asset.storage_path]);if(error)throw new Error(error.message);await db.from('media_assets').delete().eq('id',asset.id);return {ok:true};
  });
 

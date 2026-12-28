@@ -97,7 +97,7 @@ export const publishWebsiteDesign = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const table = TABLE[data.kind];
 
     const { data: row } = await supabaseAdmin
