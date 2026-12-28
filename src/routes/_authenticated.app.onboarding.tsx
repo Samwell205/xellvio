@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { AddressAutocomplete } from "@/components/address/AddressAutocomplete";
 import type { AddressParts } from "@/lib/address-autocomplete.functions";
 import { getCountries } from "libphonenumber-js";
+import { locationRegions, stateAfterCountryChange } from "@/lib/business-location";
 
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 const LOCATION_COUNTRIES = getCountries().map((iso) => ({ iso, name: countryNames.of(iso) ?? iso }))
@@ -308,11 +309,11 @@ function OnboardingPage() {
             <Field id="address-2" label="Apartment, suite, unit" v={addr.line2} on={setPart("line2")} placeholder="e.g. Suite 4B" />
             <div className="grid gap-5 sm:grid-cols-2">
               <Field id="city" label="City" required v={addr.city} on={setPart("city")} />
-              <Field id="region" label="State / county / region" showOptional={false} v={addr.state} on={setPart("state")} />
+              <LocationRegion country={addr.country} v={addr.state} on={setPart("state")} />
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field id="postcode" label="Postcode / ZIP" showOptional={false} v={addr.postcode} on={setPart("postcode")} />
-              <LocationCountry v={addr.country} on={setPart("country")} />
+              <LocationCountry v={addr.country} on={(country) => setAddr((a) => ({ ...a, country, state: stateAfterCountryChange(a.country, country, a.state) }))} />
             </div>
           </div>
         </>
@@ -367,6 +368,24 @@ function Field({
     <div className="space-y-2">
       <Label htmlFor={id}><FieldLabel label={label} required={required} showOptional={showOptional} /></Label>
       <Input id={id} className="h-12 text-base" value={v} onChange={(e) => on(e.target.value)} onBlur={onBlur} placeholder={placeholder} type={type} autoComplete={autoComplete} />
+    </div>
+  );
+}
+
+function LocationRegion({ country, v, on }: { country: string; v: string; on: (v: string) => void }) {
+  const regions = locationRegions(country);
+  const matched = regions.find((r) => r.name.toLowerCase() === v.trim().toLowerCase() || (r.code && r.code.toLowerCase() === v.trim().toLowerCase()));
+  const placeholder = !country ? "Choose a country first…" : regions.length ? "Choose a state / region…" : "No regions listed";
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="region"><FieldLabel label="State / county / region" showOptional={false} /></Label>
+      <Select value={matched?.name ?? v} onValueChange={on} disabled={!country || (!regions.length && !v)}>
+        <SelectTrigger id="region" className="h-12 text-base" aria-label="State / county / region"><SelectValue placeholder={placeholder} /></SelectTrigger>
+        <SelectContent className="max-h-72">
+          {v && !matched && <SelectItem value={v}>{v}</SelectItem>}
+          {regions.map((r) => <SelectItem key={r.name} value={r.name}>{r.name}</SelectItem>)}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
