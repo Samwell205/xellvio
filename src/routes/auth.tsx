@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/Logo";
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowRight, MailCheck } from "lucide-react";
 import loginGlobeAsset from "@/assets/xellvio-login-globe.mp4.asset.json";
 import loginGlobeWebmAsset from "@/assets/xellvio-login-globe.webm.asset.json";
 import { withAuthRetry, friendlyAuthError, clearStaleSession } from "@/lib/auth-retry";
@@ -265,9 +265,12 @@ function AuthPage() {
     return () => sub.subscription.unsubscribe();
   }, [navigate]);
 
+  const focused = mode === "signup" || !!confirmationEmail;
+
   return (
-    <div className="min-h-screen grid bg-background md:grid-cols-2">
-      <div className="brand-video-surface relative hidden overflow-hidden md:block" aria-hidden="true">
+    <div className={`min-h-screen bg-background ${focused ? "flex flex-col" : "grid md:grid-cols-2"}`}>
+      {focused && <header className="flex items-center justify-between border-b border-border/60 px-6 py-5 sm:px-10"><Logo /><span className="text-xs font-medium text-muted-foreground">Let’s grow your business.</span></header>}
+      <div className={`brand-video-surface relative hidden overflow-hidden ${focused ? "" : "md:block"}`} aria-hidden="true">
         <video
           autoPlay
           loop
@@ -280,8 +283,8 @@ function AuthPage() {
           <source src={loginGlobeWebmAsset.url} type="video/webm" />
         </video>
       </div>
-      <div className="flex flex-col items-center justify-center p-6 md:p-10">
-        <div className="brand-video-surface md:hidden relative mb-6 h-56 w-full overflow-hidden" aria-hidden="true">
+      <main className={`flex flex-col items-center px-5 py-10 sm:px-8 sm:py-14 ${focused ? "flex-1" : "justify-center"}`}>
+        <div className={`brand-video-surface relative mb-6 h-56 w-full overflow-hidden ${focused ? "hidden" : "md:hidden"}`} aria-hidden="true">
           <video
             autoPlay
             loop
@@ -295,15 +298,16 @@ function AuthPage() {
             <source src={loginGlobeWebmAsset.url} type="video/webm" />
           </video>
         </div>
-        <Card className="w-full max-w-md p-8">
-          <div className="md:hidden mb-6">
+        <Card className="w-full max-w-[480px] gap-0 rounded-2xl border-border/80 bg-card p-6 shadow-none sm:p-10 [&_input:not([type=checkbox])]:h-12 [&_input:not([type=checkbox])]:rounded-lg [&_input:not([type=checkbox])]:shadow-none [&_label]:font-medium">
+          <div className={`${focused ? "hidden" : "md:hidden"} mb-6`}>
             <Logo />
           </div>
-          <h1 className="text-2xl font-extrabold">
-            {mode === "signin" ? "Welcome back" : "Create your account"}
+          {confirmationEmail && <div className="mb-5 flex size-12 items-center justify-center rounded-xl bg-brand-green-soft text-primary"><MailCheck className="size-6" aria-hidden="true" /></div>}
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-[32px]">
+            {confirmationEmail ? "Check your email" : mode === "signin" ? "Welcome back" : "Your next chapter starts here."}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {mode === "signin" ? "Sign in to continue." : "Get 50 free credits to start."}
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            {confirmationEmail ? "One last step before you’re in." : mode === "signin" ? "Sign in to continue growing with Xellvio." : "Create your Xellvio account and connect with your customers. Get 50 free credits to start."}
           </p>
           {search.invite && (
             <div className="mt-4 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
@@ -312,9 +316,9 @@ function AuthPage() {
               create an account with this email to accept it.
             </div>
           )}
-          <Button
+          {!confirmationEmail && <><Button
             variant="outline"
-            className="w-full mt-6 gap-2"
+            className="w-full mt-7 h-12 rounded-lg gap-2.5 font-medium shadow-none"
             onClick={handleGoogle}
             disabled={loading}
             type="button"
@@ -323,12 +327,11 @@ function AuthPage() {
           </Button>
           <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
             <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
-          </div>
+          </div></>}
           {confirmationEmail ? (
             <div className="space-y-4" role="status">
-              <h2 className="font-semibold">Confirm your email</h2>
               <p className="text-sm text-muted-foreground">{EMAIL_CONFIRMATION_MESSAGE}</p>
-              <p className="text-sm break-all">{confirmationEmail}</p>
+              <p className="rounded-lg bg-muted/50 px-4 py-3 text-sm font-medium break-all">{confirmationEmail}</p>
               <form onSubmit={verifyCode} className="space-y-2">
                 <Label htmlFor="otp">Verification code</Label>
                 <Input
@@ -351,7 +354,7 @@ function AuthPage() {
                 Back to sign in
               </Button>
             </div>
-          ) : <form onSubmit={handleSubmit} className="space-y-4">
+          ) : <form onSubmit={handleSubmit} className="space-y-5">
             {errorMsg && (
               <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
                 {errorMsg}
@@ -360,7 +363,7 @@ function AuthPage() {
             {mode === "signup" && (
               <div className="space-y-1.5">
                 <Label htmlFor="name">Full name</Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
+                <Input id="name" placeholder="First and last name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
             )}
             <div className="space-y-1.5">
@@ -368,6 +371,7 @@ function AuthPage() {
               <Input
                 id="email"
                 type="email"
+                placeholder="you@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -399,7 +403,6 @@ function AuthPage() {
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  tabIndex={-1}
                 >
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -434,7 +437,7 @@ function AuthPage() {
               </div>
             )}
             {mode === "signup" && (
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-3 text-xs leading-5">
                 <input
                   type="checkbox"
                   checked={termsAccepted}
@@ -485,14 +488,15 @@ function AuthPage() {
             )}
             <Button
               type="submit"
-              className="w-full"
+              className="w-full h-12 rounded-lg font-semibold shadow-none"
               disabled={loading || retrySeconds > 0 || passwordMismatch || (mode === "signup" && !termsAccepted)}
             >
               {loading && <Loader2 className="size-4 animate-spin mr-2" />}
               {retrySeconds > 0 ? `Try again in ${retrySeconds}s` : mode === "signin" ? "Sign in" : "Create account"}
+              {!loading && retrySeconds === 0 && <ArrowRight className="ml-2 size-4" aria-hidden="true" />}
             </Button>
           </form>}
-          <p className="mt-6 text-center text-sm text-muted-foreground">
+          {!confirmationEmail && <p className="mt-7 text-center text-sm text-muted-foreground">
             {mode === "signin" ? "No account?" : "Have an account?"}{" "}
             <button
               type="button"
@@ -505,16 +509,17 @@ function AuthPage() {
             >
               {mode === "signin" ? "Sign up" : "Sign in"}
             </button>
-          </p>
+          </p>}
         </Card>
-      </div>
+        {mode === "signup" && !confirmationEmail && <p className="mt-6 text-center text-xs text-muted-foreground">A little connection. A lot of possibility.</p>}
+      </main>
     </div>
   );
 }
 
 function GoogleIcon() {
   return (
-    <svg className="size-4" viewBox="0 0 24 24">
+    <svg aria-hidden="true" className="size-[18px] shrink-0" viewBox="0 0 24 24">
       <path
         fill="#4285F4"
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
