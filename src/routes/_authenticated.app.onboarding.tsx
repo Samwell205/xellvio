@@ -7,6 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddressAutocomplete } from "@/components/address/AddressAutocomplete";
 import type { AddressParts } from "@/lib/address-autocomplete.functions";
+import { getCountries } from "libphonenumber-js";
+
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+const LOCATION_COUNTRIES = getCountries().map((iso) => ({ iso, name: countryNames.of(iso) ?? iso }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en"));
 
 const EMPTY_ADDR: AddressParts = { line1: "", line2: "", city: "", state: "", postcode: "", country: "" };
 function parseAddress(saved: string): AddressParts {
@@ -303,11 +308,11 @@ function OnboardingPage() {
             <Field id="address-2" label="Apartment, suite, unit" v={addr.line2} on={setPart("line2")} placeholder="e.g. Suite 4B" />
             <div className="grid gap-5 sm:grid-cols-2">
               <Field id="city" label="City" required v={addr.city} on={setPart("city")} />
-              <Field id="region" label="State / county / region" v={addr.state} on={setPart("state")} />
+              <Field id="region" label="State / county / region" showOptional={false} v={addr.state} on={setPart("state")} />
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field id="postcode" label="Postcode / ZIP" v={addr.postcode} on={setPart("postcode")} />
-              <Field id="country" label="Country" required v={addr.country} on={setPart("country")} />
+              <Field id="postcode" label="Postcode / ZIP" showOptional={false} v={addr.postcode} on={setPart("postcode")} />
+              <LocationCountry v={addr.country} on={setPart("country")} />
             </div>
           </div>
         </>
@@ -341,26 +346,45 @@ function OnboardingPage() {
   );
 }
 
-function FieldLabel({ label, required }: { label: string; required?: boolean; htmlFor?: string }) {
+function FieldLabel({ label, required, showOptional = true }: { label: string; required?: boolean; htmlFor?: string; showOptional?: boolean }) {
   return (
     <span className="block text-sm font-medium">
       {label}
-      {required ? <span className="ml-0.5 text-primary">*</span> : <span className="ml-2 text-xs font-normal text-muted-foreground">Optional</span>}
+      {required ? <span className="ml-0.5 text-primary">*</span> : showOptional ? <span className="ml-2 text-xs font-normal text-muted-foreground">Optional</span> : null}
     </span>
   );
 }
 
 function Field({
-  id, label, required, v, on, onBlur, placeholder, type, autoComplete,
+  id, label, required, showOptional, v, on, onBlur, placeholder, type, autoComplete,
 }: {
   id: string; label: string; required?: boolean; v: string; on: (v: string) => void;
   placeholder?: string; type?: string; autoComplete?: string;
   onBlur?: () => void;
+  showOptional?: boolean;
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}><FieldLabel label={label} required={required} /></Label>
+      <Label htmlFor={id}><FieldLabel label={label} required={required} showOptional={showOptional} /></Label>
       <Input id={id} className="h-12 text-base" value={v} onChange={(e) => on(e.target.value)} onBlur={onBlur} placeholder={placeholder} type={type} autoComplete={autoComplete} />
+    </div>
+  );
+}
+
+function LocationCountry({ v, on }: { v: string; on: (v: string) => void }) {
+  const matched = LOCATION_COUNTRIES.find((c) => c.iso === v.trim().toUpperCase() || c.name.toLowerCase() === v.trim().toLowerCase()
+    || (c.iso === "GB" && v.trim().toUpperCase() === "UK") || (c.iso === "US" && v.trim().toUpperCase() === "USA"));
+  const selected = matched?.name ?? v;
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="country"><FieldLabel label="Country" required /></Label>
+      <Select value={selected} onValueChange={on}>
+        <SelectTrigger id="country" className="h-12 text-base" aria-label="Country"><SelectValue placeholder="Choose a country…" /></SelectTrigger>
+        <SelectContent className="max-h-72">
+          {v && !matched && <SelectItem value={v}>{v}</SelectItem>}
+          {LOCATION_COUNTRIES.map((c) => <SelectItem key={c.iso} value={c.name}>{c.name}</SelectItem>)}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
