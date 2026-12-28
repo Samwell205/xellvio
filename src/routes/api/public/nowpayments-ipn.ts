@@ -29,7 +29,22 @@ export const Route = createFileRoute("/api/public/nowpayments-ipn")({
           // straight from NOWPayments and use that authoritative record instead.
           const apiKey = process.env.NOWPAYMENTS_API_KEY;
           const pid = payload?.payment_id;
-          if (!apiKey || !pid) return new Response("Invalid signature", { status: 401 });
+          if (!apiKey || !pid || !/^\d{1,20}$/.test(String(pid)) || !/^npm_[0-9a-f]{32}$/.test(String(payload?.order_id ?? ""))) {
+            return new Response("Invalid signature", { status: 401 });
+          }
+          // Only look a payment up with the provider when it names one of our own
+          // open orders, so an unsigned request cannot trigger arbitrary lookups.
+          {
+            const { supabaseAdmin: lookupDb } = await import("@/integrations/supabase/client.server");
+            const { data: known } = await lookupDb
+              .from("payments")
+              .select("id")
+              .eq("provider", "nowpayments")
+              .eq("provider_reference", String(payload.order_id))
+              .in("status", ["pending", "paid"])
+              .maybeSingle();
+            if (!known) return new Response("Invalid signature", { status: 401 });
+          }
           const r = await fetch(`https://api.nowpayments.io/v1/payment/${encodeURIComponent(String(pid))}`, {
             headers: { "x-api-key": apiKey },
           });

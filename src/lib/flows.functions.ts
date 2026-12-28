@@ -10,8 +10,9 @@ async function editAcct(userId: string) {
 }
 
 async function acct(userId: string) {
-  const { resolveActingAccount } = await import("./acting-account.server");
+  const { resolveActingAccount, assertPermission } = await import("./acting-account.server");
   const a = await resolveActingAccount(userId);
+  assertPermission(a, "campaigns");
   return a.accountId;
 }
 
@@ -140,7 +141,7 @@ export const sendFlowTest = createServerFn({ method: "POST" })
     z.object({ body: z.string().trim().min(1).max(1200), phone: z.string().trim().min(8).max(20) }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { sendAutomationSms } = await import("./flows.server");
     const phone = data.phone.startsWith("+") ? data.phone : `+${data.phone.replace(/\D/g, "")}`;
     const { assertSubscribedSmsContact } = await import("./sms-recipient-guard.server");

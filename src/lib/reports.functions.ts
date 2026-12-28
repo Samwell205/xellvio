@@ -192,6 +192,17 @@ export const getCampaignReport = createServerFn({ method: "POST" })
       if (charge.hasLedger) totals.cost = charge.net;
     }
     totals.reserved_cost = +totals.reserved_cost.toFixed(4);
+    // Money figures are only returned to the owner and teammates allowed to see amounts spent.
+    {
+      const { resolveActingAccount } = await import("./acting-account.server");
+      const acting = await resolveActingAccount(context.userId);
+      const sameBusiness = acting.accountId === (campaign as any).account_id;
+      if (sameBusiness && !acting.isOwner && acting.permissions.costs !== true) {
+        totals.cost = 0;
+        totals.reserved_cost = 0;
+        for (const v of byCC.values()) v.cost = 0;
+      }
+    }
     totals.delivery_rate = totals.sent > 0 ? +((totals.delivered / totals.sent) * 100).toFixed(1) : 0;
     totals.is_mms = totals.mms_count > 0;
     // Link-click tracking (short links created for this campaign).

@@ -147,7 +147,7 @@ export const unpublishWebsiteDesign = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ kind: KIND, id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     await supabaseAdmin
       .from(TABLE[data.kind])
       .update({ published: false })
@@ -179,7 +179,7 @@ export const restoreWebsiteVersion = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ kind: KIND, versionId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { data: version } = await supabaseAdmin
       .from("website_versions")
       .select("resource_id,blocks,builder_theme,version")

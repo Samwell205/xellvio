@@ -19,6 +19,16 @@ export const savePushSubscription = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // A subscription saved by another admin may only be taken over from the same
+    // browser, proven by matching keys; knowing its address alone is not enough.
+    const { data: existing } = await supabaseAdmin
+      .from("admin_push_subscriptions")
+      .select("user_id,p256dh,auth")
+      .eq("endpoint", data.endpoint)
+      .maybeSingle();
+    if (existing && existing.user_id !== context.userId && (existing.p256dh !== data.p256dh || existing.auth !== data.auth)) {
+      throw new Error("This notification subscription belongs to another admin.");
+    }
     const { error } = await supabaseAdmin
       .from("admin_push_subscriptions")
       .upsert(

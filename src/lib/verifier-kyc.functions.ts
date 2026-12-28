@@ -229,8 +229,8 @@ export const adminListIdentityChecks = createServerFn({ method: "GET" })
 
     const identities = await Promise.all((ids ?? []).map(async (r) => {
       const [a, b] = await Promise.all([
-        r.id_photo_path ? supabaseAdmin.storage.from("verifier-kyc").createSignedUrl(r.id_photo_path, 3600) : Promise.resolve({ data: null }),
-        supabaseAdmin.storage.from("verifier-kyc").createSignedUrl(r.selfie_path, 3600),
+        r.id_photo_path ? supabaseAdmin.storage.from("verifier-kyc").createSignedUrl(r.id_photo_path, 300) : Promise.resolve({ data: null }),
+        supabaseAdmin.storage.from("verifier-kyc").createSignedUrl(r.selfie_path, 300),
       ]);
       return {
         verifier_id: r.verifier_id,

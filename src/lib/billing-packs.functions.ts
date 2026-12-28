@@ -344,6 +344,17 @@ export const verifyPaystack = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const acting = await resolveBillingAccount(context.userId);
+    // Only check references this business created, before contacting the payment service.
+    {
+      const { supabaseAdmin: ownDb } = await import("@/integrations/supabase/client.server");
+      const { data: own } = await ownDb
+        .from("payments")
+        .select("id")
+        .eq("provider_reference", String(data.reference).slice(0, 120))
+        .eq("account_id", acting.accountId)
+        .maybeSingle();
+      if (!own) throw new Error("Reference does not belong to this account");
+    }
     const res = await fetch(`${PAYSTACK_API}/transaction/verify/${encodeURIComponent(data.reference)}`, {
       headers: { Authorization: `Bearer ${paystackKey()}` },
     });

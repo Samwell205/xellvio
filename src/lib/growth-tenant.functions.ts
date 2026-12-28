@@ -27,7 +27,10 @@ export const saveGrowthGoal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => GoalSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const accountId = await acct(context.userId);
+    const { resolveActingAccount, assertCanEdit } = await import("./acting-account.server");
+    const acting = await resolveActingAccount(context.userId);
+    assertCanEdit(acting);
+    const accountId = acting.accountId;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: existing } = await db.from("accounts").select("signup_source").eq("id", accountId).maybeSingle();

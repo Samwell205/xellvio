@@ -9,6 +9,14 @@ async function acct(userId: string) {
   return a.accountId;
 }
 
+/** Creating, changing, deleting or running automations needs edit authority. */
+async function editAcct(userId: string) {
+  const { resolveActingAccount, assertCanEdit } = await import("./acting-account.server");
+  const a = await resolveActingAccount(userId);
+  assertCanEdit(a, "campaigns");
+  return a.accountId;
+}
+
 const StatusEnum = z.enum(["draft", "active", "paused", "archived"]);
 
 const NodeSchema = z.object({
@@ -83,7 +91,7 @@ export const createAutomation = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ name: z.string().trim().min(1).max(120) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { data: created, error } = await supabaseAdmin
       .from("automations")
       .insert({ account_id: accountId, name: data.name, status: "draft" })
@@ -144,7 +152,7 @@ export const saveAutomation = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { data: owned } = await supabaseAdmin
       .from("automations")
       .select("id")
@@ -203,7 +211,7 @@ export const setAutomationStatus = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), status: StatusEnum }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { error } = await supabaseAdmin
       .from("automations")
       .update({
@@ -224,7 +232,7 @@ export const renameAutomation = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { error } = await supabaseAdmin
       .from("automations")
       .update({ name: data.name, updated_at: new Date().toISOString() })
@@ -239,7 +247,7 @@ export const deleteAutomation = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { error } = await supabaseAdmin.from("automations").delete().eq("id", data.id).eq("account_id", accountId);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -250,7 +258,7 @@ export const duplicateAutomation = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { data: src } = await supabaseAdmin
       .from("automations")
       .select("name,viewport")
@@ -328,7 +336,7 @@ export const testRunAutomation = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const accountId = await acct(context.userId);
+    const accountId = await editAcct(context.userId);
     const { data: automation } = await supabaseAdmin
       .from("automations")
       .select("id")

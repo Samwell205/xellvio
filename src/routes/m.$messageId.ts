@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/m/$messageId")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: message } = await supabaseAdmin
           .from("messages")
@@ -29,6 +29,13 @@ export const Route = createFileRoute("/m/$messageId")({
           return new Response("Not found", { status: 404 });
         }
         if (src.protocol !== "https:") return new Response("Not found", { status: 404 });
+        // Campaign pictures are always hosted by this platform, so only fetch from
+        // our own website or storage, never from an address a business typed in.
+        const ownHosts = new Set(["xellvio.com", "www.xellvio.com", "xellvio.lovable.app", new URL(request.url).hostname]);
+        try {
+          if (process.env.SUPABASE_URL) ownHosts.add(new URL(process.env.SUPABASE_URL).hostname);
+        } catch { /* ignore */ }
+        if (!ownHosts.has(src.hostname.toLowerCase())) return new Response("Not found", { status: 404 });
         try {
           const upstream = await fetch(src.toString(), {
             redirect: "manual",

@@ -3,10 +3,12 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { emailBlockSchema, emailThemeSchema, EMAIL_MODES } from "./email-campaign-rules";
 
-async function access(userId: string) {
-  const { resolveActingAccount, assertPermission } = await import("./acting-account.server");
+async function access(userId: string, edit = false) {
+  const { resolveActingAccount, assertPermission, assertCanEdit } = await import("./acting-account.server");
   const acting = await resolveActingAccount(userId);
   assertPermission(acting, "campaigns");
+  // Saving or deleting needs edit authority; view-only teammates may only read.
+  if (edit) assertCanEdit(acting, "campaigns");
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   return { accountId: acting.accountId, db };
 }
@@ -30,14 +32,14 @@ const saveSchema = z.object({
   plain_body: z.string().max(50000), html_body: z.string().max(400000), theme: emailThemeSchema.nullish(),
 });
 export const saveEmailTemplate = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => saveSchema.parse(d)).handler(async ({ data, context }) => {
-  const { accountId, db } = await access(context.userId);
+  const { accountId, db } = await access(context.userId, true);
   const { count } = await db.from("email_templates").select("id", { count: "exact", head: true }).eq("account_id", accountId);
   if ((count ?? 0) >= 200) throw new Error("You can keep up to 200 saved templates. Delete one to save another.");
   const { data: row, error } = await db.from("email_templates").insert({ ...data, theme: data.theme ?? {}, category: "Saved", account_id: accountId, created_by: context.userId }).select("id").single();
   if (error) throw error; return { id: row.id };
 });
 export const deleteEmailTemplate = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d)).handler(async ({ data, context }) => {
-  const { accountId, db } = await access(context.userId);
+  const { accountId, db } = await access(context.userId, true);
   const { error } = await db.from("email_templates").delete().eq("id", data.id).eq("account_id", accountId);
   if (error) throw error; return { ok: true };
 });

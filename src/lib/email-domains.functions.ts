@@ -2,10 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeSendingDomain } from "./email-domain-rules";
 
-async function acting(userId: string) {
-  const { resolveActingAccount, assertPermission } = await import("@/lib/acting-account.server");
+async function acting(userId: string, edit = false) {
+  const { resolveActingAccount, assertPermission, assertCanEdit } = await import("@/lib/acting-account.server");
   const a = await resolveActingAccount(userId);
   assertPermission(a, "settings");
+  // Adding or re-checking a sending domain changes saved records, so it needs edit authority.
+  if (edit) assertCanEdit(a, "settings");
   return a.accountId;
 }
 
@@ -25,7 +27,7 @@ export const addEmailDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { domain: string }) => d)
   .handler(async ({ data, context }) => {
-    const accountId = await acting(context.userId);
+    const accountId = await acting(context.userId, true);
     const domain = normalizeSendingDomain(data.domain);
     if (!domain) throw new Error("Enter a domain like yourbusiness.com");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -50,7 +52,7 @@ export const checkEmailDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
-    const accountId = await acting(context.userId);
+    const accountId = await acting(context.userId, true);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin as any;
     const { data: row } = await admin.from("email_sending_domains")

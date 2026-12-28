@@ -249,6 +249,7 @@ export const updateConnection = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { db, acting } = await ctx(context.userId);
+    (await import("@/lib/acting-account.server")).assertCanEdit(acting);
     const { data: conn } = await db
       .from("app_connections")
       .select("id, app_installations!inner ( workspace_id )")

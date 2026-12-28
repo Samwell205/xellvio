@@ -27,8 +27,10 @@ type Loaded = {
   credentials: Record<string, string>;
 };
 
-async function loadConnection(userId: string, installationId: string): Promise<Loaded> {
+async function loadConnection(userId: string, installationId: string, edit = false): Promise<Loaded> {
   const { db, acting } = await ctx(userId);
+  // Testing, importing or sending through a connected app needs edit authority.
+  if (edit) (await import("@/lib/acting-account.server")).assertCanEdit(acting);
   const { data: install } = await db
     .from("app_installations")
     .select("id, app_id, workspace_id, apps ( slug, name ), app_connections ( id, settings, credentials_encrypted )")
@@ -67,7 +69,7 @@ export const testConnection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(idInput)
   .handler(async ({ data, context }) => {
-    const c = await loadConnection(context.userId, data.installationId);
+    const c = await loadConnection(context.userId, data.installationId, true);
     const { runtimeFor } = await import("@/lib/marketplace/providers.server");
     const runtime = runtimeFor(c.slug);
     if (!runtime?.verify) return { ok: true, message: `${c.appName} stores credentials only — nothing to test.` };
@@ -107,7 +109,7 @@ export const syncConnection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(idInput)
   .handler(async ({ data, context }) => {
-    const c = await loadConnection(context.userId, data.installationId);
+    const c = await loadConnection(context.userId, data.installationId, true);
     const { runtimeFor } = await import("@/lib/marketplace/providers.server");
     const runtime = runtimeFor(c.slug);
     if (!runtime?.sync) throw new Error(`${c.appName} does not support importing contacts yet.`);
@@ -176,7 +178,7 @@ export const sendViaConnection = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const c = await loadConnection(context.userId, data.installationId);
+    const c = await loadConnection(context.userId, data.installationId, true);
     const { runtimeFor } = await import("@/lib/marketplace/providers.server");
     const runtime = runtimeFor(c.slug);
     if (!runtime?.send) throw new Error(`${c.appName} cannot send messages.`);
@@ -278,6 +280,8 @@ export const listWorkspaceKeys = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { db, acting } = await ctx(context.userId);
+    // Key details are for the owner and business admins only.
+    if (!acting.isOwner && acting.role !== "admin") return [];
     const { data } = await db
       .from("workspace_api_keys")
       .select("id, name, key_prefix, last_used_at, revoked_at, created_at")

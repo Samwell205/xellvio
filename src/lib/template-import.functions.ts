@@ -34,9 +34,12 @@ export const recordTemplateEvent = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Importing a template creates pages, forms or automations, so it needs edit authority. */
 async function accountFor(userId: string) {
-  const { resolveActingAccount } = await import("./acting-account.server");
-  return (await resolveActingAccount(userId)).accountId;
+  const { resolveActingAccount, assertCanEdit } = await import("./acting-account.server");
+  const acting = await resolveActingAccount(userId);
+  assertCanEdit(acting);
+  return acting.accountId;
 }
 
 function slugify(s: string) {

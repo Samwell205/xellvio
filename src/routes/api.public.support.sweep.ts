@@ -6,10 +6,10 @@ export const Route = createFileRoute("/api/public/support/sweep")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const secret = process.env.SUPPORT_SWEEP_SECRET;
-        const token = request.headers.get("authorization")?.replace("Bearer ", "");
-        // Fail closed: without a configured secret, nobody may trigger the sweep.
-        if (!secret || !token || token !== secret) return new Response("Unauthorized", { status: 401 });
+        // Only the scheduler may trigger the sweep. It proves itself with the private
+        // job secret kept in the database, never a value written into project files.
+        const { isAuthorizedCronRequest } = await import("@/lib/cron-auth.server");
+        if (!(await isAuthorizedCronRequest(request))) return new Response("Unauthorized", { status: 401 });
         const { sweepTickets } = await import("@/lib/support-tickets.server");
         return Response.json(await sweepTickets());
       },
