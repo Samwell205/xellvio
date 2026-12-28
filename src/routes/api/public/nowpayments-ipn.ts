@@ -105,8 +105,12 @@ export const Route = createFileRoute("/api/public/nowpayments-ipn")({
             .from("payments")
             .update({ status: status === "refunded" ? "refunded" : "failed", admin_note: `NOWPayments ${status}`, metadata: meta })
             .eq("id", payment.id);
+        } else if (status === "partially_paid") {
+          // Owner rule: a short top-up is credited for the share that arrived.
+          const { creditShortNowPayment } = await import("@/lib/nowpayments-short.server");
+          await creditShortNowPayment(payment as any, payload, meta);
         } else {
-          // partially_paid / waiting / sending / confirming — just snapshot
+          // waiting / sending / confirming — just snapshot
           await supabaseAdmin.from("payments").update({ metadata: meta }).eq("id", payment.id);
         }
 

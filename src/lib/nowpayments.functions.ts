@@ -368,7 +368,14 @@ export async function reconcileOneNowPayment(payment: {
     return { status: status as "failed" | "expired" | "refunded" };
   }
 
-  // waiting / confirming / sending / partially_paid — just snapshot
+  if (status === "partially_paid") {
+    // Owner rule: a short top-up is credited for the share that arrived.
+    const { creditShortNowPayment } = await import("./nowpayments-short.server");
+    const credited = await creditShortNowPayment(payment, best, meta);
+    return credited > 0 ? { status: "credited" as const, amount: credited } : { status: "partially_paid" };
+  }
+
+  // waiting / confirming / sending — just snapshot
   await supabaseAdmin.from("payments").update({ metadata: meta }).eq("id", payment.id);
   return { status: (status || "pending") as string };
 }
