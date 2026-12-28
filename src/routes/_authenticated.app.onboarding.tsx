@@ -44,6 +44,8 @@ import { getGrowthGoal, saveGrowthGoal } from "@/lib/growth-tenant.functions";
 import { ONBOARDING_GOALS, type OnboardingGoalKey } from "@/lib/growth/taxonomy";
 import { isProfileComplete } from "@/lib/profile-requirements";
 import { firstTouch, sessionId, track } from "@/lib/growth/track";
+import { readBusinessWebsite } from "@/lib/business-website.functions";
+import { BUSINESS_INDUSTRIES, businessWebsiteUrl, fillMissing, type WebsiteDetails } from "@/lib/business-website";
 
 export const Route = createFileRoute("/_authenticated/app/onboarding")({
   head: () => ({ meta: [
@@ -83,7 +85,7 @@ const empty: Form = {
   team_size: "",
 };
 
-const INDUSTRIES = ["Agency / reseller","Automotive","Beauty, salon & spa","Construction","Education & training","Entertainment & events","Financial services","Fitness & wellness","Healthcare & medical","Home services / trades","Insurance","Legal services","Logistics & transportation","Manufacturing","Marketing & advertising","Media & publishing","Non-profit & charity","Professional services","Real estate","Religious organization","Restaurants & hospitality","Retail & ecommerce","Software & technology","Telecommunications","Travel & tourism","Other"];
+const INDUSTRIES = BUSINESS_INDUSTRIES;
 const TEAM_SIZES = ["Just me","2–10","11–50","51–200","200+"];
 const TOTAL_STEPS = 5;
 const GOAL_STEP = 3;
@@ -100,6 +102,52 @@ function OnboardingPage() {
   const [index, setIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const saveProfileFn = useServerFn(saveBusinessProfile);
+  const readWebsiteFn = useServerFn(readBusinessWebsite);
+  const currentWebsite = useRef("");
+  currentWebsite.current = form.website_url;
+  const lastRead = useRef("");
+  const [websiteSuggestion, setWebsiteSuggestion] = useState<{ details: WebsiteDetails; source: string } | null>(null);
+  const [websiteError, setWebsiteError] = useState<string | null>(null);
+  const websiteRead = useMutation({
+    mutationFn: (url: string) => readWebsiteFn({ data: { url } }),
+    retry: false,
+    onSuccess: (result, url) => {
+      let current: string;
+      try { current = businessWebsiteUrl(currentWebsite.current); } catch { return; }
+      if (current !== url) return;
+      setWebsiteSuggestion(result);
+      const d = result.details;
+      setForm((f) => fillMissing(f, { legal_business_name: d.legal_business_name, industry: d.industry, contact_email: d.contact_email, phone: d.phone }));
+      setAddr((a) => fillMissing(a, { line1: d.line1, line2: d.line2, city: d.city, state: d.state, postcode: d.postcode, country: d.country }));
+    },
+    onError: (e: Error, url) => {
+      try { if (businessWebsiteUrl(currentWebsite.current) === url) setWebsiteError(e.message); } catch { /* website changed */ }
+    },
+  });
+  function readWebsite(force = false) {
+    if (websiteRead.isPending) return;
+    let url: string;
+    try { url = businessWebsiteUrl(form.website_url); } catch {
+      if (force) setWebsiteError("Enter your business website first, e.g. mybusiness.com.");
+      return;
+    }
+    if (!force && lastRead.current === url) return;
+    lastRead.current = url;
+    setWebsiteError(null);
+    setWebsiteSuggestion(null);
+    websiteRead.mutate(url);
+  }
+  function applyWebsiteDetails() {
+    if (!websiteSuggestion) return;
+    const d = websiteSuggestion.details;
+    setForm((f) => ({ ...f, ...(d.legal_business_name ? { legal_business_name: d.legal_business_name } : {}), ...(d.industry ? { industry: d.industry } : {}), ...(d.contact_email ? { contact_email: d.contact_email } : {}), ...(d.phone ? { phone: d.phone } : {}) }));
+    setAddr((a) => {
+      const next = { ...a };
+      for (const key of Object.keys(a) as Array<keyof AddressParts>) if (d[key]) next[key] = d[key];
+      return next;
+    });
+    toast.success("Website details applied. Review them before saving.");
+  }
 
   const account = useQuery({
     queryKey: ["account"],
@@ -199,7 +247,7 @@ function OnboardingPage() {
       onBack={index > 0 ? () => { setError(null); setIndex((i) => i - 1); } : undefined}
       onNext={lastStep ? undefined : next}
       nextLabel={index === 2 ? "Save and continue" : "Continue"}
-      busy={save.isPending}
+      busy={save.isPending || websiteRead.isPending}
     >
       {index === 0 && (
         <>
@@ -210,7 +258,30 @@ function OnboardingPage() {
           />
           <div className="space-y-5">
             <Field id="business-name" label="Business name" required v={form.legal_business_name} on={set("legal_business_name")} placeholder="Your registered business name" autoComplete="organization" />
-            <Field id="website" label="Website" required v={form.website_url} on={set("website_url")} placeholder="mybusiness.com" autoComplete="url" />
+            <Field id="website" label="Website" required v={form.website_url} on={(v) => { set("website_url")(v); setWebsiteSuggestion(null); setWebsiteError(null); }} onBlur={() => readWebsite()} placeholder="mybusiness.com" autoComplete="url" />
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <div className="flex items-start gap-3">
+                <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">Let your website do the typing</p>
+                  <p className="mt-1 text-sm text-muted-foreground">We read your public website to suggest your business name, industry, address and contact details. Nothing is saved until you confirm.</p>
+                  <Button type="button" variant="outline" className="mt-3" disabled={websiteRead.isPending} onClick={() => readWebsite(true)}>
+                    {websiteRead.isPending ? <><Loader2 className="mr-2 size-4 animate-spin" />Reading website…</> : "Read website"}
+                  </Button>
+                  {websiteRead.isPending && <p role="status" className="mt-2 text-sm text-muted-foreground">Finding business details. You can still edit your answers.</p>}
+                </div>
+              </div>
+              {websiteError && <p role="alert" className="mt-3 text-sm text-destructive">{websiteError}</p>}
+              {websiteSuggestion && <div className="mt-4 border-t border-primary/20 pt-4" role="status">
+                <p className="text-sm font-semibold">Website suggestions ready</p>
+                <p className="mt-1 break-all text-xs text-muted-foreground">Read from {websiteSuggestion.source}</p>
+                <dl className="mt-3 space-y-2 text-sm">
+                  {[["Business name", websiteSuggestion.details.legal_business_name], ["Industry", websiteSuggestion.details.industry], ["Contact email", websiteSuggestion.details.contact_email], ["Phone", websiteSuggestion.details.phone], ["Address", [websiteSuggestion.details.line1, websiteSuggestion.details.city, websiteSuggestion.details.state, websiteSuggestion.details.postcode, websiteSuggestion.details.country].filter(Boolean).join(", ")]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="break-words font-medium">{value}</dd></div>)}
+                </dl>
+                <p className="mt-3 text-xs text-muted-foreground">Empty fields were filled. Your existing answers were kept. Check that the business name is your registered name; missing details still need your input.</p>
+                <Button type="button" className="mt-3" variant="outline" onClick={applyWebsiteDetails}>Use website details</Button>
+              </div>}
+            </div>
             <PickField label="Industry" v={form.industry} on={set("industry")} options={INDUSTRIES} />
           </div>
         </>
@@ -279,15 +350,16 @@ function FieldLabel({ label, required }: { label: string; required?: boolean; ht
 }
 
 function Field({
-  id, label, required, v, on, placeholder, type, autoComplete,
+  id, label, required, v, on, onBlur, placeholder, type, autoComplete,
 }: {
   id: string; label: string; required?: boolean; v: string; on: (v: string) => void;
   placeholder?: string; type?: string; autoComplete?: string;
+  onBlur?: () => void;
 }) {
   return (
     <div className="space-y-2">
       <Label htmlFor={id}><FieldLabel label={label} required={required} /></Label>
-      <Input id={id} className="h-12 text-base" value={v} onChange={(e) => on(e.target.value)} placeholder={placeholder} type={type} autoComplete={autoComplete} />
+      <Input id={id} className="h-12 text-base" value={v} onChange={(e) => on(e.target.value)} onBlur={onBlur} placeholder={placeholder} type={type} autoComplete={autoComplete} />
     </div>
   );
 }

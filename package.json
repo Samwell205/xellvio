@@ -21,6 +21,7 @@
     "@ai-sdk/react": "^3",
     "@fontsource/inter": "^5.2.8",
     "@hookform/resolvers": "^5.2.2",
+    "@lovable.dev/ai-gateway": "^0.4.1",
     "@lovable.dev/cloud-auth-js": "^1.1.2",
     "@lovable.dev/email-js": "0.20.0",
     "@lovable.dev/mcp-js": "^0.25.0",

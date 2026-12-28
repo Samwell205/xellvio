@@ -31,3 +31,5 @@
 - Every request to the international route goes through routeRequest in infobip-transport.server.ts: the published runtime's fetch reaches a front door that answers 401 to valid keys, so there it uses a direct TLS socket (cloudflare:sockets) and plain fetch elsewhere. Never call fetch on that host directly; verify with the selfTest check on the live webhook route.
 - Welcome steps and guided text setup (/app/sms-start) share GuidedShell and save only through the existing profile and sender-name actions plus sms-guided-setup.ts rules, so a guided step can never switch sending on or skip number verification.
 - Short ("partially_paid") crypto top-ups credit only the received share via nowpayments-short.server.ts (rule in crypto-short-payment.ts), claimed atomically from pending by webhook or sweep; number purchases are never part-settled.
+
+- Website-assisted onboarding uses bounded public-page reads and the Lovable AI Gateway SDK on the server; it returns validated suggestions only, leaving persistence and compliance to the existing profile flow.

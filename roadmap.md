@@ -173,3 +173,7 @@
 - [x] Free/Standard/Pro reservations and confirmed prepaid monthly bundles; SQL renewals
 - [x] Authenticated design/save/reload, mobile layout, unsigned endpoint rejection; 19 focused tests passed
 - [ ] Live email delivery and paid renewal verification — blocked by unverified sending domain; current provider capacity is 100/day; public callbacks need publishing
+
+## Website-assisted business setup
+- [x] Read public business websites and suggest editable details without saving or changing sending approvals.
+- [x] Verify extraction safeguards and guided setup on desktop/phone: hoignis.com suggested House of Ignis, Marketing & advertising and admin@hoignis.com; manual answers preserved until explicit application. Twelve tests pass; signed-out access refused; no profile saved. Published runtime still requires publication and verification.
