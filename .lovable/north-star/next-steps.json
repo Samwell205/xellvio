@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "run_id": "01a2c289-636c-7c14-beb4-0c8d625b3692",
+  "refreshed_at": "2026-12-29T16:04:41.371070609Z",
+  "nudged_at": "2026-12-29T15:34:28.473Z",
+  "title": "Next steps to marketing texts that actually arrive",
+  "period": "December 22 to December 29, 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 467
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "fix-business-setup-crash",
+      "lane": "drop-off",
+      "title": "Stop the business setup page from breaking",
+      "status": "open",
+      "why": "6 of 14 visits to business setup this week hit an error there, 5 of them on December 28, after the change to states and regions.",
+      "problem": "Many new businesses hit an error while setting up their business",
+      "cause": "The likely cause is the new country and state pickers: when a value is missing, the page errors and the business can't finish setup or send a first campaign.",
+      "kind": "change",
+      "source": "user-behavior",
+      "target": {
+        "metric": "Carrier-confirmed campaign texts delivered per day",
+        "window_days": 14
+      },
+      "cta": "Fix business setup",
+      "change": "Make the State / county / region and Country pickers handle empty values, so setup can be finished.",
+      "message": "Business setup breaks for many new businesses: 6 of 14 visits to it this week hit an error, mostly since the states and regions change on December 28. Please make the country and region pickers handle missing values so setup can be finished. Step fix-business-setup-crash in .lovable/north-star/next-steps.json.",
+      "context": "Visits read 2026-12-22 to 2026-12-29: /app/onboarding opened in 14 visits; a 'Cannot read properties of undefined (reading toLowerCase)' error fired there in 6 of them (15 times), 5 on 2026-12-28 from 17:00 UTC, around the publish at 18:10 UTC. The same error appeared once each on /app/setup-sms, /app/audience and /app/toll-free-verification. Suspects: LocationRegion and LocationCountry in src/routes/_authenticated.app.onboarding.tsx call v.trim() without guarding undefined, and src/lib/business-location.ts normalized() does the same; saved or website-read address parts may be undefined. Find the shared cause, guard it, and check the other pages too."
+    },
+    {
+      "id": "host-pasted-campaign-pictures",
+      "lane": "polish",
+      "title": "Keep picture links working when the picture was pasted",
+      "status": "open",
+      "problem": "Some customers get a dead picture link instead of the picture",
+      "cause": "The campaign builder still offers to paste a picture web address, but customers who get the text version open the link and see \"Not found\".",
+      "kind": "change",
+      "source": "project-monitoring",
+      "target": {
+        "metric": "Carrier-confirmed campaign texts delivered per day",
+        "window_days": 14
+      },
+      "cta": "Fix pasted picture links",
+      "change": "Copy a pasted picture onto Xellvio when the campaign is saved, so the text's picture link opens it.",
+      "message": "Customers who get the text version of a picture campaign see \"Not found\" when the picture was pasted as a web address. Please copy pasted pictures onto Xellvio when the campaign is saved so the link opens them, or stop offering the paste option. Step host-pasted-campaign-pictures in .lovable/north-star/next-steps.json.",
+      "journey_step": "New campaign",
+      "finding_id": "055918fd-299b-5d28-99fe-dd45c7c93968",
+      "context": "Lovable's code review found it (medium, last seen 2026-12-28): src/routes/m.$messageId.ts only serves pictures hosted on the platform's own hosts and answers 'Not found' for any other address, while src/routes/_authenticated.app.campaigns.new.tsx still says 'or paste a public image URL'. New campaign opened in 70 visits this week. Resolve the monitoring finding as fixed when done."
+    },
+    {
+      "id": "speed-up-home-page",
+      "lane": "speed",
+      "title": "Make the home page load faster",
+      "status": "open",
+      "why": "Over the week the main content took 6.6 seconds or more to show in 1 of 4 page loads, and 132 of 313 loads were rated slow, with the home page marked slowest.",
+      "problem": "Businesses wait several seconds for the home page to show",
+      "cause": "The home page's main content shows late, so businesses arriving to try Xellvio wait before they can read it or tap Sign up.",
+      "kind": "change",
+      "source": "user-behavior",
+      "cta": "Speed up the home page",
+      "change": "Lighten what the home page loads first, so its heading and Sign up show within about 2.5 seconds.",
+      "message": "The home page is slow: its main content takes 6.6 seconds or more in 1 of 4 loads. Please make it load faster so the heading and Sign up show quickly. Step speed-up-home-page in .lovable/north-star/next-steps.json.",
+      "journey_step": "Home page",
+      "context": "Web vitals 2026-12-22 to 2026-12-29: LCP p75 6592 ms, 132 poor of 313 readings, slow page '/'; FCP p75 3764 ms (155 poor of 419); TTFB p75 3063 ms (207 poor of 491), so server response time is part of it. Desktop FCP on '/' p75 4450 ms (41 poor of 81); phone FCP on '/' p75 3259 ms. Desktop CLS p75 0.15. A React hydration mismatch (error 418) also fired on '/' in 5 visits. Check how the page and its media load, and the server response time."
+    },
+    {
+      "id": "invite-businesses-to-first-campaign",
+      "lane": "reach",
+      "title": "Invite businesses you know to send a first campaign by email",
+      "status": "open",
+      "why": "Visits fell to 467 this week from 828 the week before.",
+      "problem": "Fewer businesses are arriving to send campaigns",
+      "cause": "Most visits come straight to the site, so new businesses arrive only when someone already knows Xellvio.",
+      "kind": "change",
+      "source": "growth",
+      "cta": "Invite businesses",
+      "change": "Email a few suitable businesses an invite to a short demo and their first campaign on an approved route.",
+      "message": "Visits fell to 467 this week from 828 the week before. Help me invite a few suitable businesses to a short demo and a first SMS campaign: ask me which prospects or customers I know and which market to focus on, then draft the invite for my approval. Step invite-businesses-to-first-campaign in .lovable/north-star/next-steps.json.",
+      "context": "Visits 2026-12-22 to 2026-12-29: 467 (15 more looked automated and are left out); the 7 days before: 828. The marketing plan of 2026-10-20 ranks inviting known suitable prospects to an SMS demo as its next open action after the signup and trust work; the signup button fix is already live. Nothing is sent without the owner's approval; only available SMS on approved routes, with consented contacts. Use the marketing skill and find-outreach-contacts."
+    }
+  ]
+}
