@@ -5,7 +5,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { getCampaignReport, type CampaignReport } from "@/lib/reports.functions";
 import {
   getCampaignRecipientsExport,
-  type RecipientRow,
 } from "@/lib/tenant-report-export.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,8 +41,10 @@ import {
   ChevronDown,
   MousePointerClick,
   MessageSquare,
+  ShieldOff,
 } from "lucide-react";
 import { downloadCsv, downloadPdf } from "@/lib/report-export";
+import type { RecipientExportFilter } from "@/lib/campaign-recipient-export";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -64,12 +65,12 @@ function ReportPage() {
   const canViewCosts = useCanViewCosts();
   const call = useServerFn(getCampaignReport);
   const callExportPage = useServerFn(getCampaignRecipientsExport);
-  const callExport = async ({ data }: { data: { campaignId: string } }) => {
+  const callExport = async ({ data }: { data: { campaignId: string; filter?: RecipientExportFilter } }) => {
     const rows: any[] = [];
     let campaign: any;
     let offset = 0;
     for (let g = 0; g < 500; g++) {
-      const res = await callExportPage({ data: { campaignId: data.campaignId, filter: "all", offset } });
+      const res = await callExportPage({ data: { campaignId: data.campaignId, filter: data.filter ?? "all", offset } });
       campaign = res.campaign;
       rows.push(...res.rows);
       if (res.done) break;
@@ -121,43 +122,11 @@ function ReportPage() {
     return s;
   };
 
-  type FilterKey =
-    | "all"
-    | "delivered"
-    | "failed"
-    | "not_delivered"
-    | "sent_awaiting"
-    | "clicked"
-    | "replied";
-
-  function filterRows(rows: RecipientRow[], key: FilterKey): RecipientRow[] {
-    switch (key) {
-      case "all":
-        return rows;
-      case "delivered":
-        return rows.filter((x) => x.status === "delivered");
-      case "failed":
-        return rows.filter(
-          (x) =>
-            x.status === "failed" ||
-            x.status === "undelivered",
-        );
-      case "not_delivered":
-        return rows.filter((x) => x.status === "delivery_unconfirmed");
-      case "sent_awaiting":
-        return rows.filter((x) => x.status === "sent");
-      case "clicked":
-        return rows.filter((x) => x.clicks > 0);
-      case "replied":
-        return rows.filter((x) => x.replied);
-    }
-  }
-
-  async function exportRecipientsCsv(key: FilterKey = "all", label = "recipients") {
+  async function exportRecipientsCsv(key: RecipientExportFilter = "all", label = "recipients") {
     setExporting("csv");
     try {
-      const { rows, campaign } = await callExport({ data: { campaignId: id } });
-      const filtered = filterRows(rows, key);
+      const { rows, campaign } = await callExport({ data: { campaignId: id, filter: key } });
+      const filtered = rows;
       if (filtered.length === 0) {
         toast.info(`No ${label} to export.`);
         return;
@@ -201,11 +170,11 @@ function ReportPage() {
     }
   }
 
-  async function exportPhoneNumbersOnly(key: FilterKey, label: string) {
+  async function exportPhoneNumbersOnly(key: RecipientExportFilter, label: string) {
     setExporting("csv");
     try {
-      const { rows, campaign } = await callExport({ data: { campaignId: id } });
-      const filtered = filterRows(rows, key);
+      const { rows, campaign } = await callExport({ data: { campaignId: id, filter: key } });
+      const filtered = rows;
       if (filtered.length === 0) {
         toast.info(`No ${label} to export.`);
         return;
@@ -347,6 +316,9 @@ function ReportPage() {
               <DropdownMenuItem onClick={() => exportPhoneNumbersOnly("replied", "responders")}>
                 <MessageSquare className="size-4 mr-2 text-emerald-600" /> Replied
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportPhoneNumbersOnly("opted_out", "opted-out")}>
+                <ShieldOff className="size-4 mr-2 text-destructive" /> Opted out
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => exportPhoneNumbersOnly("all", "all")}>
                 <Send className="size-4 mr-2" /> All recipients
                 <span className="ml-auto text-xs text-muted-foreground tabular-nums">
@@ -369,6 +341,9 @@ function ReportPage() {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => exportRecipientsCsv("replied", "responders")}>
                 <FileDown className="size-4 mr-2" /> Responders (full CSV)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportRecipientsCsv("opted_out", "opted-out")}>
+                <FileDown className="size-4 mr-2" /> Opted out (full CSV)
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

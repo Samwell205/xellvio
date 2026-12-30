@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { optedOutRecipientRows, RECIPIENT_EXPORT_FILTERS } from "./campaign-recipient-export";
 
 export type RecipientRow = {
   phone_e164: string;
@@ -17,8 +18,6 @@ export type RecipientRow = {
   first_click_at: string | null;
   last_click_at: string | null;
 };
-
-const FILTERS = ["delivered", "failed", "not_delivered", "sent_awaiting", "clicked", "replied", "all"] as const;
 
 async function inChunks<T>(items: T[], size: number, run: (chunk: T[]) => Promise<void>) {
   const chunks: T[][] = [];
@@ -39,7 +38,7 @@ export const getCampaignRecipientsExport = createServerFn({ method: "POST" })
     z
       .object({
         campaignId: z.string().uuid(),
-        filter: z.enum(FILTERS).default("all"),
+        filter: z.enum(RECIPIENT_EXPORT_FILTERS).default("all"),
         offset: z.number().int().min(0).default(0),
       })
       .parse(input),
@@ -77,13 +76,35 @@ export const getCampaignRecipientsExport = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const messages = (batch ?? []) as any[];
 
+    // Opt-outs live outside the message rows. Match only this business's
+    // recipients who replied STOP after this campaign was created.
+    let messagesForExport = messages;
+    if (data.filter === "opted_out" && messages.length) {
+      const optedOutPhones = new Set<string>();
+      const phones = Array.from(new Set(messages.map((m) => m.phone_e164 as string)));
+      await inChunks(phones, 150, async (chunk) => {
+        const { data: optOuts, error: optOutError } = await supabase
+          .from("suppressions")
+          .select("phone_e164")
+          .eq("account_id", c.account_id)
+          .eq("reason", "inbound_stop")
+          .gte("created_at", c.created_at)
+          .in("phone_e164", chunk);
+        if (optOutError) throw new Error(optOutError.message);
+        for (const row of optOuts ?? []) {
+          if (row.phone_e164) optedOutPhones.add(row.phone_e164);
+        }
+      });
+      messagesForExport = optedOutRecipientRows(messages, optedOutPhones);
+    }
+
     // Every export writes clicks and replies columns, so always look them up.
     const needClicks = true;
     const needReplies = true;
 
     const clicksByMsg = new Map<string, { clicks: number; first: string | null; last: string | null }>();
-    if (needClicks && messages.length) {
-      await inChunks(messages.map((m) => m.id), 200, async (chunk) => {
+    if (needClicks && messagesForExport.length) {
+      await inChunks(messagesForExport.map((m) => m.id), 200, async (chunk) => {
         const { data: rows } = await supabase
           .from("link_clicks")
           .select("message_id,clicks,first_click_at,last_click_at")
@@ -100,8 +121,8 @@ export const getCampaignRecipientsExport = createServerFn({ method: "POST" })
     }
 
     const repliesByPhone = new Map<string, number>();
-    if (needReplies && messages.length) {
-      const phones = Array.from(new Set(messages.map((m) => m.phone_e164)));
+    if (needReplies && messagesForExport.length) {
+      const phones = Array.from(new Set(messagesForExport.map((m) => m.phone_e164)));
       await inChunks(phones, 150, async (chunk) => {
         const { data: rows } = await supabase
           .from("sms_thread_messages")
@@ -116,7 +137,7 @@ export const getCampaignRecipientsExport = createServerFn({ method: "POST" })
       });
     }
 
-    let rows: RecipientRow[] = messages.map((m) => {
+    let rows: RecipientRow[] = messagesForExport.map((m) => {
       const ck = clicksByMsg.get(m.id);
       const rc = repliesByPhone.get(m.phone_e164) ?? 0;
       return {

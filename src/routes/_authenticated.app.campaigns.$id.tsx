@@ -58,6 +58,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getCampaignRecipientsExport } from "@/lib/tenant-report-export.functions";
+import type { RecipientExportFilter } from "@/lib/campaign-recipient-export";
 import { downloadCsv } from "@/lib/report-export";
 
 import {
@@ -148,10 +149,7 @@ function CampaignReport() {
 
   const callExport = useServerFn(getCampaignRecipientsExport);
   const [exportingPhones, setExportingPhones] = useState(false);
-  async function exportPhoneNumbers(
-    key: "delivered" | "failed" | "not_delivered" | "sent_awaiting" | "clicked" | "replied" | "all",
-    label: string,
-  ) {
+  async function exportPhoneNumbers(key: RecipientExportFilter, label: string) {
     setExportingPhones(true);
     try {
       const filtered: any[] = [];
@@ -811,6 +809,9 @@ function CampaignReport() {
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => exportPhoneNumbers("replied", "responders")}>
                   Replied
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => exportPhoneNumbers("opted_out", "opted-out")}>
+                  Opted out
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => exportPhoneNumbers("all", "all")}>
