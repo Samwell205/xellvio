@@ -180,4 +180,5 @@
 
 - [x] Route UK SMS through the same Twilio account as USA for the one owner-chosen business (samueldurosinmi69@gmail.com); every other business and every other country stays on Infobip
 - [x] UK sender name set to TOMMY for that business only; all other countries keep their existing sender names
-- [ ] Publish and send one real UK test text from that business's account — needs publication and an owner-authorized UK destination; no UK message sent in testing
+- [x] Send one real UK test text to +447494883871 from that business's account — the app routed it to the business's own approved number account under sender name TOMMY; the carrier refused with "Permission to send an SMS has not been enabled for the region indicated by the 'To' number" (Twilio 21408). Nothing was charged and no test record was saved.
+- [ ] Owner to switch United Kingdom on under Messaging → SMS Settings → Geo Permissions in the Twilio account that owns +18663617865, then re-run the same test
