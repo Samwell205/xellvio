@@ -45,11 +45,26 @@ export const becomeSeller = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
+    const { sellerRefusal } = await import("./marketplace-rules");
+    const { data: account, error: readError } = await supabaseAdmin
+      .from("accounts")
+      .select("onboarding_status,suspended_at,sending_suspended_at")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (readError) throw new Error("Could not check your business. Please try again.");
+    const refusal = sellerRefusal(account);
+    if (refusal) throw new Error(refusal);
+    // Conditional write: a suspension landing between the check and the write still wins.
+    const { data: updated, error } = await supabaseAdmin
       .from("accounts")
       .update({ is_seller: true })
-      .eq("id", context.userId);
-    if (error) throw new Error(error.message);
+      .eq("id", context.userId)
+      .is("suspended_at", null)
+      .is("sending_suspended_at", null)
+      .neq("onboarding_status", "suspended")
+      .select("id");
+    if (error) throw new Error("Could not switch on selling. Please try again.");
+    if (!updated?.length) throw new Error("This business cannot start selling right now.");
     return { ok: true };
   });
 

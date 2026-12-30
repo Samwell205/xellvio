@@ -9485,6 +9485,10 @@ export type Database = {
         Args: { _phone: string }
         Returns: boolean
       }
+      own_account_not_suspended: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       persist_inbound_sms: {
         Args: { _messages: Json }
         Returns: {

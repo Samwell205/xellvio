@@ -55,10 +55,8 @@ export const sendAccountSignupCode = createServerFn({ method: "POST" })
     const email = normalizeEmail(data.email);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    if (await accountEmailExists(supabaseAdmin, email)) {
-      throw new Error("An account with this email already exists — please sign in instead.");
-    }
-
+    // Same answers whether or not the email already has an account, so this
+    // public form cannot be used to find out who is a customer.
     const { data: existingCode } = await supabaseAdmin
       .from("account_signup_codes")
       .select("updated_at")
@@ -69,6 +67,29 @@ export const sendAccountSignupCode = createServerFn({ method: "POST" })
       Date.now() - new Date(existingCode.updated_at).getTime() < RESEND_COOLDOWN_SECONDS * 1000
     ) {
       throw new Error("Please wait 60 seconds before requesting another code.");
+    }
+
+    if (await accountEmailExists(supabaseAdmin, email)) {
+      // Record an unusable code (no six-digit code can match it) and send nothing.
+      const unusable = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+      const { error: placeholderError } = await supabaseAdmin
+        .from("account_signup_codes")
+        .upsert(
+          {
+            email,
+            full_name: data.full_name,
+            code_hash: `x${unusable}`,
+            attempts: 0,
+            consumed_at: null,
+            expires_at: new Date(Date.now() + SIGNUP_CODE_TTL_MINUTES * 60_000).toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "email" },
+        );
+      if (placeholderError) console.error("[signup-code] placeholder failed", placeholderError.message);
+      return { ok: true };
     }
 
     const code = generateSignupCode();

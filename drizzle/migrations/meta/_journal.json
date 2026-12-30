@@ -589,6 +589,13 @@
       "when": 1798466153541,
       "tag": "0083_security_access_tightening_round_two",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798652326605,
+      "tag": "0084_suspension_blocks_team_access_and_profile_edits",
+      "breakpoints": true
     }
   ]
 }

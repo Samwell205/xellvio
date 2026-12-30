@@ -90,7 +90,9 @@ export async function createTicket(input: {
 }): Promise<TicketRow> {
   const sb = await db();
   const now = new Date().toISOString();
-  const accountId = input.accountId ?? (await matchAccount(input.email));
+  // The public contact form is unverified: anyone can type any email, so it must
+  // never join a business's own tickets. Only signed-in and email-reply requests do.
+  const accountId = input.accountId ?? (input.source === "contact" ? null : await matchAccount(input.email));
   const { data: outcome, error } = await sb.rpc('create_or_append_support_ticket', {
     _account_id: accountId, _email: input.email, _name: input.name ?? null,
     _subject: input.subject, _topic: input.topic ?? null, _message: input.message,
@@ -101,7 +103,7 @@ export async function createTicket(input: {
   if (!t) throw new Error('Could not save the support request');
   if (outcome.appended) {
     await email(t, `consolidated-${now}`, t.subject, `Your request was added to ticket #${t.number}`,
-      `You already have an active support ticket. We have added your new request to ticket #${t.number} so all your messages stay together. Please continue replying in that conversation. You can open another ticket after this one is resolved or closed.\n\nNew request: ${input.subject}\n${input.message}`);
+      `You already have an active support ticket. We have added your new request to ticket #${t.number} so all your messages stay together. Please continue replying in that conversation. You can open another ticket after this one is resolved or closed.${input.source === "contact" ? "" : `\n\nNew request: ${input.subject}\n${input.message}`}`);
     await notifyAdmin(t, `Additional request added to existing ticket: ${input.message}`);
     return t;
   }
