@@ -610,6 +610,13 @@
       "when": 1798652456203,
       "tag": "0086_block_suspended_owner_profile_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798664156026,
+      "tag": "0087_tenant_uk_subaccounts",
+      "breakpoints": true
     }
   ]
 }

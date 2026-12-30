@@ -1,11 +1,11 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 // Owner decision 2026-12-30: UK texts go out through the business's own
-// approved number account on the funded USA carrier account, for this one
+// separate UK sub-account on the funded USA carrier account, for this one
 // verified business only. Everyone else keeps the normal international rules.
 export const UK_ROUTE_EMAIL = "samueldurosinmi69@gmail.com";
 export const UK_SENDER_NAME_MESSAGE = "Set a UK sender name (up to 11 letters or numbers) before texting the UK.";
-export const UK_ROUTE_UNAVAILABLE_MESSAGE = "UK texts need your approved number to be active and paid up.";
+export const UK_ROUTE_UNAVAILABLE_MESSAGE = "UK texting is not set up for this business yet. Please contact support.";
 
 export function isUkRouteIdentity(user: { email?: string | null; email_confirmed_at?: string | null } | null | undefined): boolean {
   return Boolean(user?.email_confirmed_at && user.email?.trim().toLowerCase() === UK_ROUTE_EMAIL);

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   user: { email: "samueldurosinmi69@gmail.com", email_confirmed_at: "2026-10-20T16:56:00Z" } as { email: string; email_confirmed_at?: string },
   line: { sid: "ACsub", token: "tok", from: "+18663617865" } as null | { sid: string; token: string; from: string },
+  ukLine: { sid: "ACuk", token: "uktok" } as null | { sid: string; token: string },
   lineSend: vi.fn(),
   infobip: vi.fn(),
 }));
@@ -15,6 +16,7 @@ vi.mock("@/integrations/supabase/client.server", () => {
   return { supabaseAdmin: { from: table, auth: { admin: { getUserById: async () => ({ error: null, data: { user: state.user } }) } } } };
 });
 vi.mock("./twilio-lines.server", () => ({ activeLineFor: async () => state.line, sendViaLine: state.lineSend }));
+vi.mock("./uk-subaccount.server", () => ({ ukLineFor: async () => state.ukLine }));
 vi.mock("./infobip.server", () => ({ sendViaInfobip: state.infobip }));
 vi.mock("./twilio-line-fees.server", () => ({ overdueLineFeeCached: async () => null }));
 vi.mock("./suppression.server", () => ({ assertNotSuppressed: async () => undefined }));
@@ -23,24 +25,26 @@ beforeEach(() => {
   vi.resetModules();
   state.user = { email: "samueldurosinmi69@gmail.com", email_confirmed_at: "2026-10-20T16:56:00Z" };
   state.line = { sid: "ACsub", token: "tok", from: "+18663617865" };
+  state.ukLine = { sid: "ACuk", token: "uktok" };
   state.lineSend.mockReset().mockResolvedValue({ id: "SM" + "a".repeat(32), parts: 1 });
   state.infobip.mockReset().mockResolvedValue({ id: "xlv-ib-1", parts: 1 });
 });
 
 describe("UK texts for the one chosen business", () => {
-  it("sends that business's UK text from its own approved number account under its sender name", async () => {
+  it("sends that business's UK text from its own separate UK account, not its USA number account", async () => {
     const { sendMessage } = await import("./telnyx.server");
-    await sendMessage({ accountId: "samuel", from: "SAMWELL", to: "+447542683958", text: "Hello" });
+    await sendMessage({ accountId: "samuel", from: "TOMMY", to: "+447542683958", text: "Hello" });
     expect(state.lineSend).toHaveBeenCalledTimes(1);
-    expect(state.lineSend.mock.calls[0]?.[0]).toMatchObject({ sid: "ACsub", from: "SAMWELL" });
+    expect(state.lineSend.mock.calls[0]?.[0]).toMatchObject({ sid: "ACuk", token: "uktok", from: "TOMMY" });
+    expect(state.lineSend.mock.calls[0]?.[0]?.sid).not.toBe("ACsub");
     expect(state.infobip).not.toHaveBeenCalled();
   });
 
-  it("follows that business to a different number account without any code change", async () => {
-    state.line = { sid: "ACdifferent", token: "tok2", from: "+18330000000" };
+  it("never borrows the USA number account when the UK account is missing", async () => {
+    state.ukLine = null;
     const { sendMessage } = await import("./telnyx.server");
-    await sendMessage({ accountId: "samuel", from: "TOMMY", to: "+447542683958", text: "Hello" });
-    expect(state.lineSend.mock.calls[0]?.[0]).toMatchObject({ sid: "ACdifferent", from: "TOMMY" });
+    await expect(sendMessage({ accountId: "samuel", from: "TOMMY", to: "+447542683958", text: "Hello" })).rejects.toThrow(/not set up/);
+    expect(state.lineSend).not.toHaveBeenCalled();
     expect(state.infobip).not.toHaveBeenCalled();
   });
 
@@ -73,11 +77,9 @@ describe("UK texts for the one chosen business", () => {
     expect(state.infobip).not.toHaveBeenCalled();
   });
 
-  it("needs a sender name and an active paid-up number", async () => {
+  it("needs a sender name", async () => {
     const { sendMessage } = await import("./telnyx.server");
     await expect(sendMessage({ accountId: "samuel", from: "+18663617865", to: "+447542683958", text: "Hello" })).rejects.toThrow(/sender name/);
-    state.line = null;
-    await expect(sendMessage({ accountId: "samuel", from: "SAMWELL", to: "+447542683958", text: "Hello" })).rejects.toThrow(/active and paid up/);
     expect(state.lineSend).not.toHaveBeenCalled();
   });
 

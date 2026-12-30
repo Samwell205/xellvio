@@ -8086,6 +8086,31 @@ export type Database = {
           },
         ]
       }
+      tenant_uk_subaccounts: {
+        Row: {
+          account_id: string
+          auth_token_enc: string | null
+          created_at: string
+          subaccount_sid: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          auth_token_enc?: string | null
+          created_at?: string
+          subaccount_sid?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          auth_token_enc?: string | null
+          created_at?: string
+          subaccount_sid?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tollfree_verification_attempts: {
         Row: {
           account_id: string

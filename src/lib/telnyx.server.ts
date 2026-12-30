@@ -626,8 +626,8 @@ export async function sendMessage(opts: {
       throw unpaid;
     }
   }
-  // UK texts for the one owner-chosen business ride its own approved number
-  // account on the funded USA carrier account, under its sender name. No
+  // UK texts for the one owner-chosen business ride its own separate UK
+  // sub-account on the funded USA carrier account, under its sender name. No
   // fallback to another route: a refusal or timeout is never sent twice.
   {
     const { isUkSms, ukSenderName, UK_SENDER_NAME_MESSAGE, UK_ROUTE_UNAVAILABLE_MESSAGE } = await import("./uk-route");
@@ -636,8 +636,9 @@ export async function sendMessage(opts: {
       if (await hasUkRoute(opts.accountId)) {
         const name = ukSenderName(opts.from);
         if (!name) throw new Error(UK_SENDER_NAME_MESSAGE);
-        const { activeLineFor, sendViaLine } = await import("./twilio-lines.server");
-        const line = await activeLineFor(opts.accountId);
+        const { sendViaLine } = await import("./twilio-lines.server");
+        const { ukLineFor } = await import("./uk-subaccount.server");
+        const line = await ukLineFor(opts.accountId);
         if (!line) throw new Error(UK_ROUTE_UNAVAILABLE_MESSAGE);
         try {
           const r = await sendViaLine({ ...line, from: name }, { to, text: opts.text, timeoutMs: opts.boundedDispatch ? 6000 : 10000 });

@@ -17,8 +17,9 @@ export function twilioReceiptPayload(msg: { sid?: string; status?: string; error
 }
 
 async function authForSender(db: any, sender: string, accountId: string | null, cache: Map<string, string | null>, to?: string | null) {
-  // UK texts from the UK-route business were sent under a sender name from its
-  // own approved number account, so the receipt is looked up there.
+  // UK texts from the UK-route business are sent under a sender name from its
+  // own UK sub-account (earlier ones from its number account), so the receipt
+  // is looked up there.
   const { isUkSms } = await import("./uk-route");
   const uk = Boolean(accountId && to && !/^\+/.test(sender) && isUkSms(to));
   const key = `${sender}|${accountId ?? ""}|${uk ? "uk" : ""}`;
@@ -27,8 +28,10 @@ async function authForSender(db: any, sender: string, accountId: string | null, 
   const { data } = await db.from("tenant_twilio_lines").select("subaccount_sid").eq("phone_number", sender).not("subaccount_sid", "is", null).limit(1).maybeSingle();
   let auth: string | null = null;
   if (uk && accountId && await (await import("./uk-route.server")).hasUkRoute(accountId)) {
+    const ukLine = await (await import("./uk-subaccount.server")).ukLineFor(accountId).catch(() => null);
+    if (ukLine) auth = `${ukLine.sid}|Basic ${Buffer.from(`${ukLine.sid}:${ukLine.token}`).toString("base64")}`;
     const { data: own } = await db.from("tenant_twilio_lines").select("subaccount_sid").eq("account_id", accountId).not("subaccount_sid", "is", null).maybeSingle();
-    if (own?.subaccount_sid && own.subaccount_sid !== process.env.TWILIO_ACCOUNT_SID) {
+    if (!auth && own?.subaccount_sid && own.subaccount_sid !== process.env.TWILIO_ACCOUNT_SID) {
       const tok = await lineTokenFor(own.subaccount_sid);
       if (tok) auth = `${own.subaccount_sid}|Basic ${Buffer.from(`${own.subaccount_sid}:${tok}`).toString("base64")}`;
     }
