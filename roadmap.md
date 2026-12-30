@@ -178,4 +178,6 @@
 - [x] Read public business websites and suggest editable details without saving or changing sending approvals.
 - [x] Verify extraction safeguards and guided setup on desktop/phone: hoignis.com suggested House of Ignis, Marketing & advertising and admin@hoignis.com; manual answers preserved until explicit application. Twelve tests pass; signed-out access refused; no profile saved. Published runtime still requires publication and verification.
 
-- [ ] Route UK SMS through the new Twilio account (waits on the owner connecting the account and giving the UK sender); other international stays on Infobip
+- [x] Route UK SMS through the same Twilio account as USA for the one owner-chosen business (samueldurosinmi69@gmail.com); every other business and every other country stays on Infobip
+- [x] UK sender name set to TOMMY for that business only; all other countries keep their existing sender names
+- [ ] Publish and send one real UK test text from that business's account — needs publication and an owner-authorized UK destination; no UK message sent in testing
