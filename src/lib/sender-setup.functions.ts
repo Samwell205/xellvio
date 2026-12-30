@@ -84,8 +84,8 @@ export const saveCustomSenderId = createServerFn({ method: "POST" })
     // shared messaging profile. Open countries go live instantly;
     // registration countries stay submitted until approved.
     const messagingProfileId = INTERNATIONAL_PROFILE_ID;
-    const { restrictedCountries } = await import("./intl-numbers.server");
-    const restricted = await restrictedCountries();
+    const { restrictedCountriesFor } = await import("./uk-route.server");
+    const restricted = await restrictedCountriesFor(accountId);
     const results: Array<{ cc: string; status: string }> = [];
     const skipped: string[] = [];
     for (const raw of data.countries) {

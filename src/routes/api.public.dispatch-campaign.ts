@@ -1522,6 +1522,11 @@ async function runDispatchTick(supabaseAdmin: any, startedAt: number): Promise<R
         const { restrictedCountries } = await import("@/lib/intl-numbers.server");
         const restrictedCc = await restrictedCountries();
         const rates = ((ratesRows ?? []) as Rate[]).filter((r) => !restrictedCc.includes(r.country_code));
+        // The one business with the UK route keeps the UK in its own rates.
+        const { hasUkRoute } = await import("@/lib/uk-route.server");
+        const { restrictedFor } = await import("@/lib/uk-route");
+        const ukRestricted = restrictedFor(restrictedCc, true);
+        const ukRates = ((ratesRows ?? []) as Rate[]).filter((r) => !ukRestricted.includes(r.country_code));
 
         const nowIso = new Date().toISOString();
 
@@ -1797,7 +1802,7 @@ async function runDispatchTick(supabaseAdmin: any, startedAt: number): Promise<R
           // Reserve optimistically so concurrent slots for the same tenant do
           // not each claim the full allowance.
           tenantUsed.set(c.account_id, used + perTick);
-          const r = await processCampaign(supabaseAdmin, c, rates, sender, {
+          const r = await processCampaign(supabaseAdmin, c, (await hasUkRoute(c.account_id)) ? ukRates : rates, sender, {
             perTick,
             concurrency: slotConcurrency,
             deadlineAt: startedAt + RUN_BUDGET_MS,

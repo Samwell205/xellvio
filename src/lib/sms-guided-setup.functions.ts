@@ -21,7 +21,7 @@ export const getSmsGuidedSetup = createServerFn({ method: "GET" })
     const acting = await resolveActingAccount(context.userId);
     assertPermission(acting, "setup_sms");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { restrictedCountries } = await import("./intl-numbers.server");
+    const { restrictedCountriesFor } = await import("./uk-route.server");
     const [{ data: acct }, { data: senders }, restricted] = await Promise.all([
       supabaseAdmin.from("accounts")
         .select("email,full_name,contact_email,phone,legal_business_name,company,privacy_policy_url,sms_target_countries")
@@ -29,7 +29,7 @@ export const getSmsGuidedSetup = createServerFn({ method: "GET" })
       supabaseAdmin.from("sender_assets")
         .select("country_code,phone_number")
         .eq("account_id", acting.accountId).eq("sender_kind", "sender_id"),
-      restrictedCountries(),
+      restrictedCountriesFor(acting.accountId),
     ]);
     const name = (acct?.full_name ?? "").trim().split(/\s+/).filter(Boolean);
     return {
@@ -56,8 +56,8 @@ export const saveSmsGuidedSetup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const acting = await resolveActingAccount(context.userId);
     assertPermission(acting, "setup_sms");
-    const { restrictedCountries } = await import("./intl-numbers.server");
-    const split = splitCountries(data.countries, await restrictedCountries());
+    const { restrictedCountriesFor } = await import("./uk-route.server");
+    const split = splitCountries(data.countries, await restrictedCountriesFor(acting.accountId));
     const usable = [...split.number, ...split.sender_name];
     if (usable.length === 0) throw new Error("None of the chosen countries can be texted yet. Pick another country.");
     const contactProblem = contactError(data);

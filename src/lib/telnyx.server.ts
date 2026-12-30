@@ -626,6 +626,37 @@ export async function sendMessage(opts: {
       throw unpaid;
     }
   }
+  // UK texts for the one owner-chosen business ride its own approved number
+  // account on the funded USA carrier account, under its sender name. No
+  // fallback to another route: a refusal or timeout is never sent twice.
+  {
+    const { isUkSms, ukSenderName, UK_SENDER_NAME_MESSAGE, UK_ROUTE_UNAVAILABLE_MESSAGE } = await import("./uk-route");
+    if (opts.accountId && isUkSms(to, Boolean(opts.mediaUrls?.length))) {
+      const { hasUkRoute } = await import("./uk-route.server");
+      if (await hasUkRoute(opts.accountId)) {
+        const name = ukSenderName(opts.from);
+        if (!name) throw new Error(UK_SENDER_NAME_MESSAGE);
+        const { activeLineFor, sendViaLine } = await import("./twilio-lines.server");
+        const line = await activeLineFor(opts.accountId);
+        if (!line) throw new Error(UK_ROUTE_UNAVAILABLE_MESSAGE);
+        try {
+          const r = await sendViaLine({ ...line, from: name }, { to, text: opts.text, timeoutMs: opts.boundedDispatch ? 6000 : 10000 });
+          return { id: r.id, parts: r.parts, to: [{ phone_number: to, status: "queued" }] };
+        } catch (e: any) {
+          if (Number(e?.lineStatus) === 429 || Number(e?.lineCode) === 20429) {
+            const busy: any = new Error(`429 rate limit: ${e?.message ?? "sender busy"}`);
+            busy.telnyxCode = "10011";
+            throw busy;
+          }
+          if (e?.lineCode) e.telnyxCode = `TW${e.lineCode}`;
+          const { isCarrierFundsError } = await import("./carrier-funds-guard");
+          if (isCarrierFundsError(e?.telnyxCode)) e.message = "Sending is temporarily unavailable. Please try again shortly.";
+          else if (typeof e?.message === "string") e.message = e.message.replace(/^Dedicated number refused/, "The network refused");
+          throw e;
+        }
+      }
+    }
+  }
   const { isInfobipDestination } = await import("./infobip-routing");
   if (isInfobipDestination(to, { hasMedia: Boolean(opts.mediaUrls?.length) })) {
     // Restricted countries are refused before the carrier is called; a paid-up

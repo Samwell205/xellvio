@@ -15,7 +15,7 @@ export const getIntlMessaging = createServerFn({ method: "GET" })
     const m = await import("./intl-numbers.server");
     const { getBalance } = await import("./local-number.server");
     const [restricted, balance, rows, rates] = await Promise.all([
-      m.restrictedCountries(),
+      (await import("./uk-route.server")).restrictedCountriesFor(accountId),
       getBalance(accountId),
       (supabaseAdmin as any).from("intl_numbers")
         .select("id,country_code,phone_number,status,billing_status,renews_at,inbound_ready,monthly_fee_usd")

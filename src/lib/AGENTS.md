@@ -33,3 +33,4 @@
 - Short ("partially_paid") crypto top-ups credit only the received share via nowpayments-short.server.ts (rule in crypto-short-payment.ts), claimed atomically from pending by webhook or sweep; number purchases are never part-settled.
 
 - Website-assisted onboarding uses bounded public-page reads and the Lovable AI Gateway SDK on the server; it returns validated suggestions only, leaving persistence and compliance to the existing profile flow.
+- UK SMS is open to one owner-chosen business only (uk-route.ts identity rule, checked server-side by verified owner email in uk-route.server.ts): sendMessage sends it under the sender name from that business's own approved number sub-account with no fallback, and restrictedCountriesFor(accountId) lifts the UK restriction for it alone, so no other business can reach the UK and the parent account never sends tenant texts.

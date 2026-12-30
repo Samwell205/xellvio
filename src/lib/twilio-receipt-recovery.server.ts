@@ -16,13 +16,24 @@ export function twilioReceiptPayload(msg: { sid?: string; status?: string; error
   return { data: { event_type: "message.finalized", payload: { id: msg.sid, to: [{ status, errors }] } } };
 }
 
-async function authForSender(db: any, sender: string, accountId: string | null, cache: Map<string, string | null>) {
-  const key = `${sender}|${accountId ?? ""}`;
+async function authForSender(db: any, sender: string, accountId: string | null, cache: Map<string, string | null>, to?: string | null) {
+  // UK texts from the UK-route business were sent under a sender name from its
+  // own approved number account, so the receipt is looked up there.
+  const { isUkSms } = await import("./uk-route");
+  const uk = Boolean(accountId && to && !/^\+/.test(sender) && isUkSms(to));
+  const key = `${sender}|${accountId ?? ""}|${uk ? "uk" : ""}`;
   if (cache.has(key)) return cache.get(key)!;
   const { lineTokenFor } = await import("./twilio-lines.server");
   const { data } = await db.from("tenant_twilio_lines").select("subaccount_sid").eq("phone_number", sender).not("subaccount_sid", "is", null).limit(1).maybeSingle();
   let auth: string | null = null;
-  if (data?.subaccount_sid) {
+  if (uk && accountId && await (await import("./uk-route.server")).hasUkRoute(accountId)) {
+    const { data: own } = await db.from("tenant_twilio_lines").select("subaccount_sid").eq("account_id", accountId).not("subaccount_sid", "is", null).maybeSingle();
+    if (own?.subaccount_sid && own.subaccount_sid !== process.env.TWILIO_ACCOUNT_SID) {
+      const tok = await lineTokenFor(own.subaccount_sid);
+      if (tok) auth = `${own.subaccount_sid}|Basic ${Buffer.from(`${own.subaccount_sid}:${tok}`).toString("base64")}`;
+    }
+  }
+  if (!auth && data?.subaccount_sid) {
     const tok = await lineTokenFor(data.subaccount_sid);
     if (tok) auth = `${data.subaccount_sid}|Basic ${Buffer.from(`${data.subaccount_sid}:${tok}`).toString("base64")}`;
   }
@@ -60,7 +71,7 @@ export function isStaleNoReport(carrierStatus: string | null | undefined, sentAt
 export const NO_REPORT_REASON = "The recipient's network accepted this text but never sent back a delivery report.";
 
 export async function recoverTwilioReceipts(db: any, opts: { campaignId?: string; after?: string; olderThanMin?: number; maxAgeHours?: number; limit?: number; budgetMs?: number; noReportAfterHours?: number }) {
-  let q = db.from("messages").select("id,provider_message_id,sender_used,sent_at,status,campaigns(account_id)")
+  let q = db.from("messages").select("id,provider_message_id,sender_used,sent_at,status,phone_e164,campaigns(account_id)")
     .in("status", OPEN).ilike("provider_message_id", "SM%").not("sender_used", "is", null)
     .order("id", { ascending: true }).limit(opts.limit ?? 120);
   if (opts.campaignId) q = q.eq("campaign_id", opts.campaignId);
@@ -79,7 +90,7 @@ export async function recoverTwilioReceipts(db: any, opts: { campaignId?: string
     await Promise.all(chunk.map(async (row: any) => {
       checked++;
       try {
-        const auth = await authForSender(db, row.sender_used, row.campaigns?.account_id ?? null, cache);
+        const auth = await authForSender(db, row.sender_used, row.campaigns?.account_id ?? null, cache, row.phone_e164);
         if (!auth) { stillAwaiting++; return; }
         const [sid, header] = auth.split("|");
         const res = await fetch(`${API}/Accounts/${sid}/Messages/${row.provider_message_id}.json`, { headers: { Authorization: header }, signal: AbortSignal.timeout(8000) });
