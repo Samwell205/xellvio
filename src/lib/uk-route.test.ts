@@ -36,6 +36,14 @@ describe("UK texts for the one chosen business", () => {
     expect(state.infobip).not.toHaveBeenCalled();
   });
 
+  it("follows that business to a different number account without any code change", async () => {
+    state.line = { sid: "ACdifferent", token: "tok2", from: "+18330000000" };
+    const { sendMessage } = await import("./telnyx.server");
+    await sendMessage({ accountId: "samuel", from: "TOMMY", to: "+447542683958", text: "Hello" });
+    expect(state.lineSend.mock.calls[0]?.[0]).toMatchObject({ sid: "ACdifferent", from: "TOMMY" });
+    expect(state.infobip).not.toHaveBeenCalled();
+  });
+
   it("keeps the UK closed for every other business", async () => {
     state.user = { email: "someone@example.com", email_confirmed_at: "2026-10-20T16:56:00Z" };
     const { sendMessage } = await import("./telnyx.server");
