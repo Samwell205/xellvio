@@ -1094,9 +1094,9 @@ function CampaignReport() {
                 )}
               </div>
 
-          <div className="grid lg:grid-cols-[minmax(0,320px)_1fr] gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6">
             {/* Phone + audience */}
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               <Card className="p-6 rounded-2xl">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <div className="text-xs uppercase text-muted-foreground tracking-wide">
@@ -1157,7 +1157,7 @@ function CampaignReport() {
             </div>
 
             {/* Right column */}
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               {/* Engagement over time */}
               <Card className="p-6 rounded-2xl">
                 <div className="flex items-center justify-between mb-3">
@@ -2080,7 +2080,7 @@ function PhonePreview({ body, mediaUrl }: { body: string; mediaUrl?: string | nu
   const now = new Date();
   const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return (
-    <div className="mx-auto w-full max-w-[280px] rounded-[2.5rem] border-[8px] border-foreground/90 bg-foreground/90 shadow-xl">
+    <div data-testid="campaign-phone-preview" className="mx-auto w-full max-w-[280px] rounded-[2.5rem] border-[8px] border-foreground/90 bg-foreground/90 shadow-xl">
       <div className="rounded-[2rem] bg-background overflow-hidden">
         {/* Status bar */}
         <div className="relative h-7 bg-background flex items-center justify-between px-5 text-[10px] font-semibold">
@@ -2109,7 +2109,7 @@ function PhonePreview({ body, mediaUrl }: { body: string; mediaUrl?: string | nu
             </div>
           )}
           <div className="flex">
-            <div className="bg-muted text-foreground rounded-2xl rounded-tl-sm px-3 py-2 text-[13px] whitespace-pre-wrap leading-snug max-w-[85%] shadow-sm">
+            <div data-testid="campaign-phone-message" className="min-w-0 bg-muted text-foreground rounded-2xl rounded-tl-sm px-3 py-2 text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere] leading-snug max-w-[85%] shadow-sm">
               {body || <span className="text-muted-foreground italic">(empty message)</span>}
             </div>
           </div>
