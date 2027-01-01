@@ -7,6 +7,8 @@ import { template as teamInvite } from './team-invite'
 import { template as generic } from './generic'
 import { template as verifierSignupCode } from './verifier-signup-code'
 import { template as accountSignupCode } from './account-signup-code'
+import { template as giftInvitation } from './gift-invitation'
+import { template as giftClaimConfirmation } from './gift-claim-confirmation'
 import { ownerComponent } from './owner-designs'
 
 
@@ -31,8 +33,11 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'generic': generic,
   'verifier-signup-code': verifierSignupCode,
   'account-signup-code': accountSignupCode,
+  'gift-invitation': giftInvitation,
+  'gift-claim-confirmation': giftClaimConfirmation,
 }
 
 for (const name of Object.keys(TEMPLATES)) {
-  if (name !== 'generic') TEMPLATES[name] = { ...TEMPLATES[name], component: ownerComponent(name) }
+  // Gift emails were designed for the appreciation campaign and keep their own layout.
+  if (name !== 'generic' && !name.startsWith('gift-')) TEMPLATES[name] = { ...TEMPLATES[name], component: ownerComponent(name) }
 }

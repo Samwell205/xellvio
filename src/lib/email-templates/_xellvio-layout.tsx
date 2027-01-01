@@ -221,9 +221,11 @@ export function DetailRows({ rows }: { rows: Array<{ label: string; value: React
 export function XellvioLayout({
   preview,
   children,
+  background = "#eef1f5",
 }: {
   preview: string;
   children: React.ReactNode;
+  background?: string;
 }) {
   return (
     <Html lang="en">
@@ -232,7 +234,7 @@ export function XellvioLayout({
         <meta name="supported-color-schemes" content="light dark" />
       </Head>
       <Preview>{preview}</Preview>
-      <Body style={{ margin: 0, padding: "24px 12px", background: "#eef1f5", fontFamily: FONT, WebkitFontSmoothing: "antialiased" }}>
+      <Body style={{ margin: 0, padding: "24px 12px", background, fontFamily: FONT, WebkitFontSmoothing: "antialiased" }}>
         <Container style={{ width: "100%", maxWidth: "600px", margin: "0 auto", padding: 0 }}>
           <Section
             style={{

@@ -624,6 +624,13 @@
       "when": 1798765800773,
       "tag": "0088_whop_payment_settlement",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798797922010,
+      "tag": "0089_gift_claims",
+      "breakpoints": true
     }
   ]
 }

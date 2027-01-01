@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { adminOpenTicketCount } from "@/lib/support-tickets.functions";
 import { useTabBadge } from "@/lib/use-tab-badge";
-import { LayoutDashboard, Building2, UserCog, PhoneCall, CreditCard, Settings2, Mail, MessageSquareText, Activity, LogOut, ShieldCheck, ClipboardList, ShieldOff, Radio, Megaphone, Scale, PhoneOutgoing, Send, Blocks, Handshake, KeyRound, LineChart, Gauge, HeartHandshake, Bot, Ticket, ChevronDown, Search, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Building2, UserCog, PhoneCall, CreditCard, Settings2, Mail, MessageSquareText, Activity, LogOut, ShieldCheck, ClipboardList, ShieldOff, Radio, Megaphone, Scale, PhoneOutgoing, Send, Blocks, Handshake, KeyRound, LineChart, Gauge, HeartHandshake, Bot, Ticket, ChevronDown, Search, Gift, type LucideIcon } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, SidebarFooter, useSidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +39,7 @@ const groups: { label: string; items: Item[] }[] = [
   ] },
   { label: "Tenants & numbers", items: [
     { title: "User management", url: "/admin/users", icon: UserCog },
+    { title: "Appreciation gifts", url: "/admin/gifts", icon: Gift },
     { title: "Tenant senders", url: "/admin/senders", icon: Radio },
     { title: "API access", url: "/admin/api-access", icon: KeyRound },
     { title: "Verifier marketplace", url: "/admin/verifiers", icon: ShieldCheck },

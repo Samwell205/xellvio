@@ -4650,6 +4650,111 @@ export type Database = {
           },
         ]
       }
+      gift_claims: {
+        Row: {
+          account_id: string
+          address_line1: string | null
+          address_line2: string | null
+          admin_notes: string | null
+          campaign: string
+          carrier: string | null
+          city: string | null
+          claimed_at: string | null
+          country: string | null
+          created_at: string
+          custom_name: string | null
+          delivered_at: string | null
+          display_name: string
+          first_name: string
+          full_name: string | null
+          id: string
+          invite_sent_at: string | null
+          phone: string | null
+          postal_code: string | null
+          recipient_email: string
+          region: string | null
+          shipped_at: string | null
+          shirt_color: string | null
+          shirt_size: string | null
+          status: string
+          token: string
+          tracking_number: string | null
+          tracking_url: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          address_line1?: string | null
+          address_line2?: string | null
+          admin_notes?: string | null
+          campaign?: string
+          carrier?: string | null
+          city?: string | null
+          claimed_at?: string | null
+          country?: string | null
+          created_at?: string
+          custom_name?: string | null
+          delivered_at?: string | null
+          display_name: string
+          first_name: string
+          full_name?: string | null
+          id?: string
+          invite_sent_at?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          recipient_email: string
+          region?: string | null
+          shipped_at?: string | null
+          shirt_color?: string | null
+          shirt_size?: string | null
+          status?: string
+          token?: string
+          tracking_number?: string | null
+          tracking_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          address_line1?: string | null
+          address_line2?: string | null
+          admin_notes?: string | null
+          campaign?: string
+          carrier?: string | null
+          city?: string | null
+          claimed_at?: string | null
+          country?: string | null
+          created_at?: string
+          custom_name?: string | null
+          delivered_at?: string | null
+          display_name?: string
+          first_name?: string
+          full_name?: string | null
+          id?: string
+          invite_sent_at?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          recipient_email?: string
+          region?: string | null
+          shipped_at?: string | null
+          shirt_color?: string | null
+          shirt_size?: string | null
+          status?: string
+          token?: string
+          tracking_number?: string | null
+          tracking_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_claims_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gorgias_ticket_map: {
         Row: {
           account_id: string

@@ -58,6 +58,7 @@ import { Route as CompareIndexRouteImport } from './routes/compare.index'
 import { Route as CompareSlugRouteImport } from './routes/compare.$slug'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
+import { Route as GiftTokenRouteImport } from './routes/gift.$token'
 import { Route as MMessageIdRouteImport } from './routes/m.$messageId'
 import { Route as MarketplaceIndexRouteImport } from './routes/marketplace.index'
 import { Route as MarketplaceCategoriesRouteImport } from './routes/marketplace.categories'
@@ -85,6 +86,7 @@ import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminComplianceRouteImport } from './routes/_authenticated.admin.compliance'
 import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated.admin.email'
 import { Route as AuthenticatedAdminFinanceRouteImport } from './routes/_authenticated.admin.finance'
+import { Route as AuthenticatedAdminGiftsRouteImport } from './routes/_authenticated.admin.gifts'
 import { Route as AuthenticatedAdminGrowthRouteImport } from './routes/_authenticated.admin.growth'
 import { Route as AuthenticatedAdminLifecycleRouteImport } from './routes/_authenticated.admin.lifecycle'
 import { Route as AuthenticatedAdminMarketplaceRouteImport } from './routes/_authenticated.admin.marketplace'
@@ -470,6 +472,11 @@ const FSlugRoute = FSlugRouteImport.update({
   path: '/f/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GiftTokenRoute = GiftTokenRouteImport.update({
+  id: '/gift/$token',
+  path: '/gift/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MMessageIdRoute = MMessageIdRouteImport.update({
   id: '/m/$messageId',
   path: '/m/$messageId',
@@ -613,6 +620,11 @@ const AuthenticatedAdminFinanceRoute =
     path: '/finance',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminGiftsRoute = AuthenticatedAdminGiftsRouteImport.update({
+  id: '/gifts',
+  path: '/gifts',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminGrowthRoute =
   AuthenticatedAdminGrowthRouteImport.update({
     id: '/growth',
@@ -1453,6 +1465,7 @@ export interface FileRoutesByFullPath {
   '/compare/$slug': typeof CompareSlugRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/f/$slug': typeof FSlugRoute
+  '/gift/$token': typeof GiftTokenRoute
   '/m/$messageId': typeof MMessageIdRoute
   '/marketplace/categories': typeof MarketplaceCategoriesRoute
   '/marketplace/developers': typeof MarketplaceDevelopersRoute
@@ -1481,6 +1494,7 @@ export interface FileRoutesByFullPath {
   '/admin/compliance': typeof AuthenticatedAdminComplianceRoute
   '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/finance': typeof AuthenticatedAdminFinanceRoute
+  '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/admin/growth': typeof AuthenticatedAdminGrowthRoute
   '/admin/lifecycle': typeof AuthenticatedAdminLifecycleRoute
   '/admin/marketplace': typeof AuthenticatedAdminMarketplaceRoute
@@ -1665,6 +1679,7 @@ export interface FileRoutesByTo {
   '/compare/$slug': typeof CompareSlugRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/f/$slug': typeof FSlugRoute
+  '/gift/$token': typeof GiftTokenRoute
   '/m/$messageId': typeof MMessageIdRoute
   '/marketplace/categories': typeof MarketplaceCategoriesRoute
   '/marketplace/developers': typeof MarketplaceDevelopersRoute
@@ -1693,6 +1708,7 @@ export interface FileRoutesByTo {
   '/admin/compliance': typeof AuthenticatedAdminComplianceRoute
   '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/finance': typeof AuthenticatedAdminFinanceRoute
+  '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/admin/growth': typeof AuthenticatedAdminGrowthRoute
   '/admin/lifecycle': typeof AuthenticatedAdminLifecycleRoute
   '/admin/marketplace': typeof AuthenticatedAdminMarketplaceRoute
@@ -1880,6 +1896,7 @@ export interface FileRoutesById {
   '/compare/$slug': typeof CompareSlugRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/f/$slug': typeof FSlugRoute
+  '/gift/$token': typeof GiftTokenRoute
   '/m/$messageId': typeof MMessageIdRoute
   '/marketplace/categories': typeof MarketplaceCategoriesRoute
   '/marketplace/developers': typeof MarketplaceDevelopersRoute
@@ -1908,6 +1925,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/compliance': typeof AuthenticatedAdminComplianceRoute
   '/_authenticated/admin/email': typeof AuthenticatedAdminEmailRoute
   '/_authenticated/admin/finance': typeof AuthenticatedAdminFinanceRoute
+  '/_authenticated/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/_authenticated/admin/growth': typeof AuthenticatedAdminGrowthRoute
   '/_authenticated/admin/lifecycle': typeof AuthenticatedAdminLifecycleRoute
   '/_authenticated/admin/marketplace': typeof AuthenticatedAdminMarketplaceRoute
@@ -2097,6 +2115,7 @@ export interface FileRouteTypes {
     | '/compare/$slug'
     | '/email/unsubscribe'
     | '/f/$slug'
+    | '/gift/$token'
     | '/m/$messageId'
     | '/marketplace/categories'
     | '/marketplace/developers'
@@ -2125,6 +2144,7 @@ export interface FileRouteTypes {
     | '/admin/compliance'
     | '/admin/email'
     | '/admin/finance'
+    | '/admin/gifts'
     | '/admin/growth'
     | '/admin/lifecycle'
     | '/admin/marketplace'
@@ -2309,6 +2329,7 @@ export interface FileRouteTypes {
     | '/compare/$slug'
     | '/email/unsubscribe'
     | '/f/$slug'
+    | '/gift/$token'
     | '/m/$messageId'
     | '/marketplace/categories'
     | '/marketplace/developers'
@@ -2337,6 +2358,7 @@ export interface FileRouteTypes {
     | '/admin/compliance'
     | '/admin/email'
     | '/admin/finance'
+    | '/admin/gifts'
     | '/admin/growth'
     | '/admin/lifecycle'
     | '/admin/marketplace'
@@ -2523,6 +2545,7 @@ export interface FileRouteTypes {
     | '/compare/$slug'
     | '/email/unsubscribe'
     | '/f/$slug'
+    | '/gift/$token'
     | '/m/$messageId'
     | '/marketplace/categories'
     | '/marketplace/developers'
@@ -2551,6 +2574,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/compliance'
     | '/_authenticated/admin/email'
     | '/_authenticated/admin/finance'
+    | '/_authenticated/admin/gifts'
     | '/_authenticated/admin/growth'
     | '/_authenticated/admin/lifecycle'
     | '/_authenticated/admin/marketplace'
@@ -2739,6 +2763,7 @@ export interface RootRouteChildren {
   CompareSlugRoute: typeof CompareSlugRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   FSlugRoute: typeof FSlugRoute
+  GiftTokenRoute: typeof GiftTokenRoute
   MMessageIdRoute: typeof MMessageIdRoute
   PSlugRoute: typeof PSlugRoute
   PartnersSlugRoute: typeof PartnersSlugRoute
@@ -3156,6 +3181,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gift/$token': {
+      id: '/gift/$token'
+      path: '/gift/$token'
+      fullPath: '/gift/$token'
+      preLoaderRoute: typeof GiftTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/m/$messageId': {
       id: '/m/$messageId'
       path: '/m/$messageId'
@@ -3343,6 +3375,13 @@ declare module '@tanstack/react-router' {
       path: '/finance'
       fullPath: '/admin/finance'
       preLoaderRoute: typeof AuthenticatedAdminFinanceRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/gifts': {
+      id: '/_authenticated/admin/gifts'
+      path: '/gifts'
+      fullPath: '/admin/gifts'
+      preLoaderRoute: typeof AuthenticatedAdminGiftsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/growth': {
@@ -4347,6 +4386,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminComplianceRoute: typeof AuthenticatedAdminComplianceRoute
   AuthenticatedAdminEmailRoute: typeof AuthenticatedAdminEmailRoute
   AuthenticatedAdminFinanceRoute: typeof AuthenticatedAdminFinanceRoute
+  AuthenticatedAdminGiftsRoute: typeof AuthenticatedAdminGiftsRoute
   AuthenticatedAdminGrowthRoute: typeof AuthenticatedAdminGrowthRoute
   AuthenticatedAdminLifecycleRoute: typeof AuthenticatedAdminLifecycleRoute
   AuthenticatedAdminMarketplaceRoute: typeof AuthenticatedAdminMarketplaceRoute
@@ -4393,6 +4433,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminComplianceRoute: AuthenticatedAdminComplianceRoute,
   AuthenticatedAdminEmailRoute: AuthenticatedAdminEmailRoute,
   AuthenticatedAdminFinanceRoute: AuthenticatedAdminFinanceRoute,
+  AuthenticatedAdminGiftsRoute: AuthenticatedAdminGiftsRoute,
   AuthenticatedAdminGrowthRoute: AuthenticatedAdminGrowthRoute,
   AuthenticatedAdminLifecycleRoute: AuthenticatedAdminLifecycleRoute,
   AuthenticatedAdminMarketplaceRoute: AuthenticatedAdminMarketplaceRoute,
@@ -4679,6 +4720,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompareSlugRoute: CompareSlugRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   FSlugRoute: FSlugRoute,
+  GiftTokenRoute: GiftTokenRoute,
   MMessageIdRoute: MMessageIdRoute,
   PSlugRoute: PSlugRoute,
   PartnersSlugRoute: PartnersSlugRoute,
