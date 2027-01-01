@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
-import { WHOP_ACCOUNT_ID, isPaidWhopOrder, whopPurchaseUrl } from "./whop-payment";
+import { WHOP_ACCOUNT_ID, isNigerianBusinessAddress, isPaidWhopOrder, whopPurchaseUrl } from "./whop-payment";
 import type { WhopPayment } from "./whop-payment";
 import { verifyWhopSignature } from "./whop.server";
 
@@ -12,6 +12,19 @@ const payment: WhopPayment = {
   metadata: { reference: order.reference, account_id: order.accountId, purpose: "credit_topup" },
   subtotal: money("25.00"), total: money("25.00"), refunded_amount: money("0.00"),
 };
+
+describe("Whop availability by business country", () => {
+  it("blocks Nigerian business addresses, including common country formats", () => {
+    expect(isNigerianBusinessAddress("12 Allen Avenue, Ikeja, Lagos 100271, Nigeria")).toBe(true);
+    expect(isNigerianBusinessAddress("12 Allen Avenue, Ikeja, Lagos, NG")).toBe(true);
+    expect(isNigerianBusinessAddress("12 Allen Avenue, Ikeja, Lagos, Federal Republic of Nigeria")).toBe(true);
+  });
+  it("keeps the option available for other countries and incomplete addresses", () => {
+    expect(isNigerianBusinessAddress("10 Downing Street, London, United Kingdom")).toBe(false);
+    expect(isNigerianBusinessAddress("123 Main Street, Austin, TX, United States")).toBe(false);
+    expect(isNigerianBusinessAddress(null)).toBe(false);
+  });
+});
 
 describe("Whop top-ups alongside existing payments", () => {
   it("accepts only the full saved USD top-up for the matching business and checkout", () => {

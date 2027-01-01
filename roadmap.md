@@ -190,6 +190,7 @@
 - [x] Connect Whop securely; Xellvio account active, card/bank capabilities active, generated-app credential path verified.
 - [x] Add authenticated, server-priced checkout and signed confirmation with an atomic single-credit function; existing methods/history unchanged. Fifteen payment regressions pass; independent review clean.
 - [x] Verify a real hosted $5 checkout on desktop/phone without paying; unsigned/unconfigured endpoint refuses fulfillment. Owner session correctly redirects to admin, so tenant checkout layout not exercised.
+- [x] International card / bank is hidden for Nigerian businesses and new checkouts are refused server-side using the saved business country; 19 payment tests pass, and temporary Nigerian/UK browser checks confirmed the option is hidden/shown correctly without creating a payment.
 - [ ] Publish the notification endpoint and configure Whop webhook signing secret; international checkout intentionally disabled until configured.
 - [ ] Verify successful/declined payment and duplicate notification end-to-end — requires signing setup and an owner-authorized payment; no customer balance changed.
 

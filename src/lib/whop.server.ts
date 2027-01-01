@@ -1,8 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { WHOP_ACCOUNT_ID, WHOP_API_VERSION, WHOP_REFERENCE, isPaidWhopOrder, matchesWhopOrder, whopPaymentSchema } from "./whop-payment";
+import { WHOP_ACCOUNT_ID, WHOP_API_VERSION, WHOP_REFERENCE, isNigerianBusinessAddress, isPaidWhopOrder, matchesWhopOrder, whopPaymentSchema } from "./whop-payment";
 
 export function whopConfigured(): boolean {
   return !!(process.env["UDC_WHOP_API_KEY"] && process.env["LOVABLE_API_KEY"] && process.env["WHOP_WEBHOOK_SECRET"]);
+}
+
+export async function whopCountryAllowed(accountId: string): Promise<boolean> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.from("accounts")
+    .select("business_address").eq("id", accountId).maybeSingle();
+  if (error) throw new Error("Could not confirm payment availability.");
+  return !isNigerianBusinessAddress(data?.business_address);
 }
 
 export async function whopApi(path: string, body?: object): Promise<unknown> {

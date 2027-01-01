@@ -7,9 +7,12 @@ import { WHOP_ACCOUNT_ID, WHOP_PRODUCT_ID, WHOP_REFERENCE, whopPurchaseUrl } fro
 
 export const getWhopAvailability = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
-    const { whopConfigured } = await import("./whop.server");
-    return { available: whopConfigured() };
+  .handler(async ({ context }) => {
+    const acting = await resolveBillingAccount(context.userId);
+    const { whopConfigured, whopCountryAllowed } = await import("./whop.server");
+    if (!whopConfigured()) return { available: false, reason: "setup" as const };
+    if (!(await whopCountryAllowed(acting.accountId))) return { available: false, reason: "nigeria" as const };
+    return { available: true, reason: "available" as const };
   });
 
 export const createWhopCreditCheckout = createServerFn({ method: "POST" })
@@ -18,8 +21,11 @@ export const createWhopCreditCheckout = createServerFn({ method: "POST" })
     .refine((d) => !!d.packId || d.amount !== undefined, "Choose a pack or amount"))
   .handler(async ({ data, context }) => {
     const acting = await resolveBillingAccount(context.userId);
-    const { whopApi, whopConfigured } = await import("./whop.server");
+    const { whopApi, whopConfigured, whopCountryAllowed } = await import("./whop.server");
     if (!whopConfigured()) throw new Error("International card / bank payments are still being set up. Please use another payment method.");
+    if (!(await whopCountryAllowed(acting.accountId))) {
+      throw new Error("International card / bank payments are not available for businesses in Nigeria. Please use Card / Bank or Crypto.");
+    }
     let amount: number;
     let credits: number;
     let label: string;

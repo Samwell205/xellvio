@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { WHOP_ACCOUNT_ID } from "./whop-payment";
-import { readWhopBody, settleWhopPayment } from "./whop.server";
+import { readWhopBody, settleWhopPayment, whopCountryAllowed } from "./whop.server";
 
 const mocks = vi.hoisted(() => ({ maybeSingle: vi.fn(), rpc: vi.fn(), notify: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
@@ -61,6 +61,20 @@ describe("Whop confirmation service", () => {
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "temporary failure" } });
     await expect(settleWhopPayment("pay_owned", reference)).rejects.toThrow("Payment credit could not be saved");
     expect(mocks.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("Whop business country availability", () => {
+  beforeEach(() => { vi.resetAllMocks(); });
+  it("refuses Nigerian businesses and allows businesses in other countries", async () => {
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "Ikeja, Lagos, Nigeria" }, error: null });
+    expect(await whopCountryAllowed("business-ng")).toBe(false);
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "London, United Kingdom" }, error: null });
+    expect(await whopCountryAllowed("business-gb")).toBe(true);
+  });
+  it("does not hide a failed country lookup", async () => {
+    mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: { message: "temporary failure" } });
+    await expect(whopCountryAllowed("business-a")).rejects.toThrow("Could not confirm payment availability.");
   });
 });
 

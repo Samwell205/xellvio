@@ -77,6 +77,10 @@ function CheckoutPage() {
   const loadWhop = useServerFn(getWhopAvailability);
   const whop = useQuery({ queryKey: ["whop-availability"], queryFn: () => loadWhop() });
 
+  useEffect(() => {
+    if (method === "whop" && whop.data?.reason === "nigeria") setMethod("paystack");
+  }, [method, whop.data?.reason]);
+
   const pay = useMutation({
     mutationFn: async () => {
       if (!amount || amount < 1) throw new Error("Pick a pack or amount first");
@@ -180,19 +184,21 @@ function CheckoutPage() {
               </p>
             </div>
           </label>
-          <label
-            className={`rounded-xl border p-4 flex items-start gap-3 ${whop.data?.available ? "cursor-pointer" : "opacity-60"} ${method === "whop" ? "border-primary bg-primary/5" : ""}`}
-          >
-            <RadioGroupItem value="whop" id="m-whop" className="mt-1" disabled={!whop.data?.available} />
-            <div className="flex-1">
-              <div className="font-medium flex items-center gap-2">
-                <Globe className="size-4" /> International card / bank
+          {whop.data?.reason !== "nigeria" && (
+            <label
+              className={`rounded-xl border p-4 flex items-start gap-3 ${whop.data?.available ? "cursor-pointer" : "opacity-60"} ${method === "whop" ? "border-primary bg-primary/5" : ""}`}
+            >
+              <RadioGroupItem value="whop" id="m-whop" className="mt-1" disabled={!whop.data?.available} />
+              <div className="flex-1">
+                <div className="font-medium flex items-center gap-2">
+                  <Globe className="size-4" /> International card / bank
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {whop.data?.available ? "Pay in USD. Available cards and local payment methods appear at checkout." : "Setup in progress. Please use another payment method for now."}
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {whop.data?.available ? "Pay in USD. Available cards and local payment methods appear at checkout." : "Setup in progress. Please use another payment method for now."}
-              </p>
-            </div>
-          </label>
+            </label>
+          )}
         </RadioGroup>
 
         {method === "crypto" && (

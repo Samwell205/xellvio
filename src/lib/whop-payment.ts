@@ -6,6 +6,13 @@ export const WHOP_PRODUCT_ID = "prod_XzN3IfErsPEuN";
 export const WHOP_API_VERSION = "2026-12-30";
 export const WHOP_REFERENCE = /^whp_[a-f0-9]{32}$/;
 
+/** The saved business address ends with the country chosen during onboarding. */
+export function isNigerianBusinessAddress(address: string | null | undefined): boolean {
+  const parts = (address ?? "").split(",");
+  const country = (parts[parts.length - 1] ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  return country === "nigeria" || country === "ng" || country === "federalrepublicofnigeria";
+}
+
 const money = z.object({ currency: z.string(), amount: z.string() });
 export const whopPaymentSchema = z.object({
   id: z.string().regex(/^pay_[A-Za-z0-9]+$/),
