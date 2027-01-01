@@ -1,9 +1,6 @@
 import * as React from "react";
-import { Heading, Img, Link, Text } from "@react-email/components";
+import { Heading, Link, Text } from "@react-email/components";
 import { XellvioLayout, Eyebrow, CTA, BRAND, FONT, h1, p, muted, link } from "./_xellvio-layout";
-
-export const GIFT_IMAGE_URL =
-  "https://xellvio.com/__l5e/assets-v1/2e339f5e-e94d-4e4d-8195-49167efc3d09/gift-box-2027.jpg";
 
 const safe = (url: unknown) => (typeof url === "string" && /^https:\/\//i.test(url) ? url : "https://xellvio.com");
 
@@ -23,14 +20,8 @@ function GiftInvitation(d: Record<string, any>) {
         and we would love to celebrate your loyalty and continued trust with an exclusive Xellvio appreciation gift
         package.
       </Text>
-      <Img
-        src={GIFT_IMAGE_URL}
-        width="552"
-        alt="The Xellvio appreciation gift package: a T-shirt, cap, tumbler, notebook and pen, and appreciation letter in a blue gift box"
-        style={{ display: "block", width: "100%", maxWidth: "552px", height: "auto", border: 0, borderRadius: "12px", marginTop: "22px" }}
-      />
       <Text style={p}>
-        We've put together a collection of personalized gifts, specially prepared for you as a token of our gratitude.
+        Your personalized surprise is specially prepared for you as a token of our gratitude. We're keeping what's inside a secret until it arrives.
       </Text>
       <Text style={p}>
         To help us customize your package and deliver it to your preferred address, please complete the short form

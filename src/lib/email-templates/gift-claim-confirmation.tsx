@@ -10,7 +10,7 @@ function GiftClaimConfirmation(d: Record<string, any>) {
   const rows = [
     { label: "Recipient", value: text(d.fullName) },
     { label: "Name on your gifts", value: text(d.customName) },
-    { label: "T-shirt", value: text(d.shirt) },
+    { label: "Your preferences", value: text(d.shirt) },
     { label: "Deliver to", value: text(d.address) },
     { label: "Phone", value: text(d.phone) },
   ].filter((r) => r.value);

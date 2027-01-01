@@ -194,6 +194,7 @@
 - [ ] Verify successful/declined payment and duplicate notification end-to-end — requires signing setup and an owner-authorized payment; no customer balance changed.
 
 ## Customer Appreciation 2027 gifts
+- [x] Keep package contents a surprise across the customer page, dashboard and emails; invitation preview and real customer page verified on desktop/mobile without sending emails.
 - [x] Private gift links for SAMWELL, Drey Johnny and Promise Richard; claim page, one claim per customer, confirmation email, admin page for requests, delivery status and tracking. Browser-checked with a temporary test link (since removed): wrong link refused, empty form refused, claim saved, second submission did not replace it, phone width fits, admin lists the three and previews the invitation.
 - [x] Package is five Xellvio customized items: T-shirt, tumbler, cap, appreciation letter, notebook and pen (owner answer 2027-01-01).
 - [x] T-shirt colors are Black and White only (owner answer 2027-01-01).

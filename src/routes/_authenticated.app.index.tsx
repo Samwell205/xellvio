@@ -155,7 +155,7 @@ function AppreciationGiftNotice({ accountId }: { accountId: string | null }) {
         <h2 className="mt-2 text-xl font-bold">{gift.firstName}, a special thank-you from Xellvio</h2>
         <p className="mt-1 text-sm text-muted-foreground">{gift.claimed
           ? `Your gift has been claimed. ${GIFT_STATUS_LABEL[gift.status as GiftStatus] ?? "View your gift for the latest update"}.`
-          : "You’re one of our top three valued customers. Your personalized gift package is complimentary, including delivery. Choose your T-shirt and tell us where to send it."}</p>
+          : "You’re one of our top three valued customers. Your personalized gift package is complimentary, including delivery. What’s inside is a surprise. Share your preferences and tell us where to send it."}</p>
       </div>
       <Button asChild className="shrink-0"><Link to="/gift/$token" params={{ token: gift.token }}>{gift.claimed ? "View my gift" : "Claim my gift"}<ArrowRight className="size-4" /></Link></Button>
     </Card>

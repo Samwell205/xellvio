@@ -8,10 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import giftBox from "@/assets/gift-box-2027.jpg.asset.json";
 import { locationRegions } from "@/lib/business-location";
 import {
-  GIFT_COUNTRIES, GIFT_ITEMS, GIFT_STATUS_LABEL, SHIRT_COLORS, SHIRT_SIZES, giftClaimSchema, type GiftStatus,
+  GIFT_COUNTRIES, GIFT_STATUS_LABEL, SHIRT_COLORS, SHIRT_SIZES, giftClaimSchema, type GiftStatus,
 } from "@/lib/gift-claims";
 import { claimGift, getGiftInvite } from "@/lib/gift-claims.functions";
 
@@ -104,27 +103,13 @@ function GiftPage() {
             Completely complimentary, including delivery
           </p>
         </div>
-        <img
-          src={giftBox.url}
-          alt="The Xellvio appreciation gift package in a blue gift box: a T-shirt, cap, tumbler, notebook with pen and an appreciation letter"
-          width={1536}
-          height={1024}
-          fetchPriority="high"
-          className="aspect-[3/2] w-full rounded-3xl border border-border object-cover"
-        />
-      </section>
-
-      <section className="mt-14" aria-labelledby="inside">
-        <h2 id="inside" className="font-display text-2xl font-bold">Inside your package</h2>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {GIFT_ITEMS.map((item, i) => (
-            <li key={item.name} className="rounded-2xl border border-border bg-card p-4">
-              <span className="text-xs font-semibold text-primary">0{i + 1}</span>
-              <p className="mt-2 font-semibold leading-snug">{item.name}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p>
-            </li>
-          ))}
-        </ul>
+        <div className="flex aspect-[3/2] flex-col items-center justify-center rounded-3xl border border-primary/20 bg-primary-soft p-8 text-center">
+          <div className="grid size-24 place-items-center rounded-3xl bg-primary text-primary-foreground shadow-lg">
+            <Gift className="size-12" aria-hidden="true" />
+          </div>
+          <p className="mt-6 font-display text-2xl font-bold">A surprise, just for you.</p>
+          <p className="mt-3 max-w-xs text-sm text-muted-foreground">We're keeping what's inside a secret until it arrives. A little thank-you for being part of our journey.</p>
+        </div>
       </section>
 
       <section className="mt-14">
@@ -165,7 +150,7 @@ function Claimed({ invite }: { invite: NonNullable<Awaited<ReturnType<typeof get
       </ol>
       <dl className="mt-8 grid gap-4 text-sm sm:grid-cols-3">
         <Detail label="Name on your gifts" value={invite.customName} />
-        <Detail label="T-shirt" value={invite.shirtColor && invite.shirtSize ? `${invite.shirtColor}, size ${invite.shirtSize}` : null} />
+        <Detail label="Your preferences" value={invite.shirtColor && invite.shirtSize ? `${invite.shirtColor}, size ${invite.shirtSize}` : null} />
         <Detail label="Delivering to" value={[invite.city, invite.country].filter(Boolean).join(", ") || null} />
         {(invite.carrier || invite.trackingNumber) && (
           <Detail label="Tracking" value={[invite.carrier, invite.trackingNumber].filter(Boolean).join(" · ")} />
@@ -197,7 +182,7 @@ const EMPTY: FormState = {
   city: "", region: "", postalCode: "", country: "", phone: "",
 };
 const FIELD_LABEL: Record<keyof FormState, string> = {
-  fullName: "your full name", customName: "the name for your gifts", shirtSize: "a T-shirt size", shirtColor: "a T-shirt color",
+  fullName: "your full name", customName: "the name for your gifts", shirtSize: "your clothing size", shirtColor: "your preferred color",
   addressLine1: "your street address", addressLine2: "the second address line", city: "your city", region: "your state or region",
   postalCode: "your postal code", country: "your country", phone: "a phone number the courier can reach you on",
 };
@@ -244,7 +229,8 @@ function ClaimForm({ token, firstName }: { token: string; firstName: string }) {
         <Field id="customName" label="Name to put on your gifts" value={f.customName} onChange={set("customName")} maxLength={24} hint="Up to 24 characters, exactly as you want it to appear." />
       </Group>
 
-      <Group title="Your T-shirt">
+      <Group title="Your preferences">
+        <p className="text-sm text-muted-foreground sm:col-span-2">Share your usual clothing size and preferred color to help us personalize your surprise.</p>
         <Choice label="Size" options={SHIRT_SIZES} value={f.shirtSize} onChange={set("shirtSize")} />
         <Choice label="Color" options={SHIRT_COLORS} value={f.shirtColor} onChange={set("shirtColor")}
           swatch={(o) => <span aria-hidden="true" className={`size-4 rounded-full border border-border ${o === "Black" ? "bg-black" : "bg-white"}`} />} />
