@@ -72,11 +72,18 @@ describe("Whop business country availability", () => {
     mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "London, United Kingdom", signup_country: "GB", last_seen_country: "GB" }, error: null });
     expect(await whopCountryAllowed("business-gb")).toBe(true);
   });
-  it("refuses Nigeria from the saved signup or latest location when the address has no country", async () => {
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "651 N Broad Street Middletown Delaware 19709", signup_country: "NG", last_seen_country: null }, error: null });
-    expect(await whopCountryAllowed("business-ng-signup")).toBe(false);
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "10 Downing Street, London, United Kingdom", signup_country: "GB", last_seen_country: "NG" }, error: null });
-    expect(await whopCountryAllowed("business-ng-latest")).toBe(false);
+  it("follows the current location instead of blocking a Nigerian signup permanently", async () => {
+    const row = { business_address: "651 N Broad Street Middletown Delaware 19709", signup_country: "NG", last_seen_country: "NG" };
+    mocks.maybeSingle.mockResolvedValue({ data: row, error: null });
+    expect(await whopCountryAllowed("business-a", "US")).toBe(true);
+    expect(await whopCountryAllowed("business-a", "NG")).toBe(false);
+    expect(await whopCountryAllowed("business-a", null)).toBe(false);
+    mocks.maybeSingle.mockResolvedValue({ data: { ...row, last_seen_country: "US" }, error: null });
+    expect(await whopCountryAllowed("business-a", null)).toBe(true);
+  });
+  it("keeps a Nigerian business address blocked from any location", async () => {
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "Ikeja, Lagos, Nigeria", last_seen_country: "US" }, error: null });
+    expect(await whopCountryAllowed("business-ng", "US")).toBe(false);
   });
   it("does not hide a failed country lookup", async () => {
     mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: { message: "temporary failure" } });

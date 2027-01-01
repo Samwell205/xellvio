@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveBillingAccount } from "./billing-account.server";
@@ -9,8 +10,8 @@ export const getWhopAvailability = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const acting = await resolveBillingAccount(context.userId);
-    const { whopConfigured, whopCountryAllowed } = await import("./whop.server");
-    if (!(await whopCountryAllowed(acting.accountId))) return { available: false, reason: "nigeria" as const };
+    const { whopConfigured, whopCountryAllowed, whopRequestCountry } = await import("./whop.server");
+    if (!(await whopCountryAllowed(acting.accountId, await whopRequestCountry(getRequest()?.headers)))) return { available: false, reason: "nigeria" as const };
     if (!whopConfigured()) return { available: false, reason: "setup" as const };
     return { available: true, reason: "available" as const };
   });
@@ -21,9 +22,9 @@ export const createWhopCreditCheckout = createServerFn({ method: "POST" })
     .refine((d) => !!d.packId || d.amount !== undefined, "Choose a pack or amount"))
   .handler(async ({ data, context }) => {
     const acting = await resolveBillingAccount(context.userId);
-    const { whopApi, whopConfigured, whopCountryAllowed } = await import("./whop.server");
+    const { whopApi, whopConfigured, whopCountryAllowed, whopRequestCountry } = await import("./whop.server");
     if (!whopConfigured()) throw new Error("International card / bank payments are still being set up. Please use another payment method.");
-    if (!(await whopCountryAllowed(acting.accountId))) {
+    if (!(await whopCountryAllowed(acting.accountId, await whopRequestCountry(getRequest()?.headers)))) {
       throw new Error("International card / bank payments are not available for businesses in Nigeria. Please use Card / Bank or Crypto.");
     }
     let amount: number;

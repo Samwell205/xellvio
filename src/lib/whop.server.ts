@@ -5,16 +5,25 @@ export function whopConfigured(): boolean {
   return !!(process.env["UDC_WHOP_API_KEY"] && process.env["LOVABLE_API_KEY"] && process.env["WHOP_WEBHOOK_SECRET"]);
 }
 
-export async function whopCountryAllowed(accountId: string): Promise<boolean> {
+/**
+ * Nigeria rule: a Nigerian business address always blocks; otherwise the visitor's
+ * current country decides, falling back to the last recorded one when it is unknown.
+ * The signup country is never used, so an account is not blocked permanently.
+ */
+export async function whopCountryAllowed(accountId: string, currentCountry?: string | null): Promise<boolean> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.from("accounts")
-    .select("business_address,signup_country,last_seen_country").eq("id", accountId).maybeSingle();
+    .select("business_address,last_seen_country").eq("id", accountId).maybeSingle();
   if (error) throw new Error("Could not confirm payment availability.");
-  return !(
-    isNigerianBusinessAddress(data?.business_address) ||
-    isNigerianBusinessAddress(data?.signup_country) ||
-    isNigerianBusinessAddress(data?.last_seen_country)
-  );
+  if (isNigerianBusinessAddress(data?.business_address)) return false;
+  return !isNigerianBusinessAddress(currentCountry?.trim() ? currentCountry : data?.last_seen_country);
+}
+
+/** Country of the current request, or null when it cannot be determined. */
+export async function whopRequestCountry(headers: Headers | undefined): Promise<string | null> {
+  if (!headers) return null;
+  const { geoFromHeaders, enrichGeo } = await import("./geo.server");
+  return (await enrichGeo(geoFromHeaders(headers))).country;
 }
 
 export async function whopApi(path: string, body?: object): Promise<unknown> {
