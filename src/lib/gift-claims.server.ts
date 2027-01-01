@@ -182,7 +182,8 @@ export async function sendGiftInvite(id: string): Promise<{ ok: boolean; message
   const res = await sendBrandedEmail({
     templateName: "gift-invitation",
     recipientEmail: row.recipient_email,
-    idempotencyKey: `gift-invite-${row.id}`,
+    // The conditional write above already allows one send; a per-attempt key lets a failed attempt be retried for real.
+    idempotencyKey: `gift-invite-${row.id}-${Date.now()}`,
     templateData: { firstName: row.first_name, giftUrl: giftUrl(row.token) },
   });
   if (!res.success) {
