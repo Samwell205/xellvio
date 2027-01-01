@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { GIFT_STATUSES, GIFT_STATUS_LABEL, GIFT_TITLE, adminStatusAllowed, type GiftStatus } from "@/lib/gift-claims";
 import {
-  adminAddGiftRecipient, adminListGifts, adminPreviewGiftEmail, adminSendGiftInvite, adminUpdateGift,
+  adminAddGiftRecipient, adminListGifts, adminPreviewGiftEmail, adminSendGiftInvite, adminUpdateGift, adminGiftEmailActivity,
 } from "@/lib/gift-claims.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/gifts")({
@@ -97,6 +97,14 @@ function AdminGiftsPage() {
 
 function GiftCard({ row }: { row: GiftRow }) {
   const qc = useQueryClient();
+  const activityFn = useServerFn(adminGiftEmailActivity);
+  const activity = useQuery({
+    queryKey: ["gift-email-activity", row.id, row.invite_sent_at],
+    queryFn: () => activityFn({ data: { id: row.id } }),
+    enabled: !!row.invite_sent_at,
+    staleTime: 60_000,
+    retry: false,
+  });
   const updateFn = useServerFn(adminUpdateGift);
   const sendFn = useServerFn(adminSendGiftInvite);
   const previewFn = useServerFn(adminPreviewGiftEmail);
@@ -164,6 +172,18 @@ function GiftCard({ row }: { row: GiftRow }) {
         )}
         <span className="text-xs text-muted-foreground">{row.invite_sent_at ? `Invitation sent ${when(row.invite_sent_at)}` : "Invitation not sent"}</span>
       </div>
+
+      {row.invite_sent_at && (
+        <div className="space-y-2 rounded-xl border bg-muted/40 p-4" data-testid={`gift-email-${row.display_name}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Invitation email activity</h3>
+            <Button type="button" variant="outline" size="sm" disabled={activity.isFetching} onClick={() => void activity.refetch()}>Refresh email activity</Button>
+          </div>
+          {activity.data ? <div className="flex flex-wrap gap-2"><Badge variant="secondary">{activity.data.delivery}</Badge><Badge variant="outline">{activity.data.open}</Badge></div>
+            : <p className="text-sm text-muted-foreground">{activity.isError ? "Email activity is temporarily unavailable. Try refreshing." : "Checking email activity…"}</p>}
+          <p className="text-xs text-muted-foreground">Email apps may block tracking or load images automatically. A reported open is not proof the customer read the message.{activity.data?.open === "Open tracking unavailable for this invitation" ? " This invitation was sent with open tracking off; earlier opens cannot be recovered." : " No reported open does not mean the message is unread."}</p>
+        </div>
+      )}
 
       {claimed ? (
         <dl className="grid gap-x-6 gap-y-3 rounded-xl bg-muted p-4 text-sm sm:grid-cols-2">

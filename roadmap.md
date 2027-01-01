@@ -200,3 +200,5 @@
 - [x] Owner approved sending; all three invitations recorded as sent and their published gift pages verified.
 - [x] Persistent owner-only personal gift notice on the selected customers’ dashboards; SAMWELL browser check covers reload, correct claim link and mobile layout; targeting tests pass and safety review clean.
 - [ ] Real claim confirmation email delivery not yet exercised (the test suppressed it); requires a real customer claim.
+- [x] Show verified invitation delivery/open activity on gift cards without resending; all three show Delivered and historical open tracking unavailable; refresh/mobile checks pass.
+- [ ] Future open tracking enabled by owner approval; activation waits for CNAME emailtracking.xellvio.com → links2.resend-dns.com to verify. Original emails cannot gain tracking retroactively.

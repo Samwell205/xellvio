@@ -4668,6 +4668,8 @@ export type Database = {
           first_name: string
           full_name: string | null
           id: string
+          invitation_email_id: string | null
+          invitation_open_tracking: boolean | null
           invite_sent_at: string | null
           phone: string | null
           postal_code: string | null
@@ -4700,6 +4702,8 @@ export type Database = {
           first_name: string
           full_name?: string | null
           id?: string
+          invitation_email_id?: string | null
+          invitation_open_tracking?: boolean | null
           invite_sent_at?: string | null
           phone?: string | null
           postal_code?: string | null
@@ -4731,6 +4735,8 @@ export type Database = {
           first_name?: string
           full_name?: string | null
           id?: string
+          invitation_email_id?: string | null
+          invitation_open_tracking?: boolean | null
           invite_sent_at?: string | null
           phone?: string | null
           postal_code?: string | null

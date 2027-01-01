@@ -32,6 +32,15 @@ export const adminListGifts = createServerFn({ method: "GET" })
     return listGifts();
   });
 
+export const adminGiftEmailActivity = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never);
+    const { readGiftEmailActivity } = await import("./gift-email-activity.server");
+    return readGiftEmailActivity(data.id);
+  });
+
 export const adminAddGiftRecipient = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ email: z.string().trim().email().max(255) }).parse(d))
