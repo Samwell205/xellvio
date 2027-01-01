@@ -232,11 +232,11 @@ export const adminGetTicket = createServerFn({ method: "GET" })
 
 export const adminReplyTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), body, internal: z.boolean().default(false), close: z.boolean().default(false), resolve: z.boolean().default(false) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), body, files, internal: z.boolean().default(false), close: z.boolean().default(false), resolve: z.boolean().default(false) }).parse(d))
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.supabase);
     const { adminReply } = await import("./support-tickets.server");
-    await adminReply(data.id, data.body, context.userId, { internal: data.internal, close: data.close, resolve: data.resolve });
+    await adminReply(data.id, data.body, context.userId, { internal: data.internal, close: data.close, resolve: data.resolve, files: data.files });
     return { ok: true };
   });
 

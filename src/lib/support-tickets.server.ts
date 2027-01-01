@@ -138,14 +138,15 @@ export async function customerReply(ticketId: string, body: string, via: "web" |
   await notifyAdmin(t, `Reply from ${t.requester_email}: ${body}${attachments.length ? `\n\nAttached: ${attachments.map((a) => a.name).join(", ")}` : ""}`);
 }
 
-export async function adminReply(ticketId: string, body: string, userId: string, opts: { internal?: boolean; close?: boolean; resolve?: boolean } = {}) {
+export async function adminReply(ticketId: string, body: string, userId: string, opts: { internal?: boolean; close?: boolean; resolve?: boolean; files?: AttachmentUpload[] } = {}) {
   const sb = await db();
   const { data: t } = await sb.from("support_tickets").select("*").eq("id", ticketId).maybeSingle();
   if (!t) throw new Error("Ticket not found");
   if (t.status === 'closed' && !opts.internal) throw new Error('This ticket is closed. Continue in an active ticket instead.');
   const now = new Date().toISOString();
+  const attachments = opts.files?.length ? await saveAttachments(t.id, opts.files) : [];
   const { data: msg } = await sb.from("support_ticket_messages")
-    .insert({ ticket_id: t.id, author: "admin", author_user_id: userId, body, internal: !!opts.internal }).select("id").single();
+    .insert({ ticket_id: t.id, author: "admin", author_user_id: userId, body, internal: !!opts.internal, attachments }).select("id").single();
   if (opts.internal) {
     await sb.from("support_tickets").update({ updated_at: now }).eq("id", t.id);
     return;
@@ -156,7 +157,7 @@ export async function adminReply(ticketId: string, body: string, userId: string,
     closed_at: opts.close ? now : null, resolved_at: opts.resolve ? now : null,
   }).eq("id", t.id);
   await email(t, `reply-${msg?.id ?? now}`, t.subject, `New reply on ticket #${t.number}`,
-    `${body}\n${opts.close ? "This ticket is now closed. If you need more help, please open a new ticket." : opts.resolve ? "We believe this solves your issue. Open your ticket to confirm and close it — you can also leave a quick rating — or reply if you still need help." : "Reply to this email or open your ticket page to respond."}`,
+    `${body}${attachments.length ? `\n\nOpen your ticket to view the attached file${attachments.length === 1 ? "" : "s"}: ${attachments.map((a) => a.name).join(", ")}` : ""}\n${opts.close ? "This ticket is now closed. If you need more help, please open a new ticket." : opts.resolve ? "We believe this solves your issue. Open your ticket to confirm and close it — you can also leave a quick rating — or reply if you still need help." : "Reply to this email or open your ticket page to respond."}`,
     opts.close ? "View ticket" : opts.resolve ? "Confirm & close your ticket" : "Reply on your ticket");
 }
 
