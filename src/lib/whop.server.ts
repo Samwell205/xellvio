@@ -8,9 +8,13 @@ export function whopConfigured(): boolean {
 export async function whopCountryAllowed(accountId: string): Promise<boolean> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.from("accounts")
-    .select("business_address").eq("id", accountId).maybeSingle();
+    .select("business_address,signup_country,last_seen_country").eq("id", accountId).maybeSingle();
   if (error) throw new Error("Could not confirm payment availability.");
-  return !isNigerianBusinessAddress(data?.business_address);
+  return !(
+    isNigerianBusinessAddress(data?.business_address) ||
+    isNigerianBusinessAddress(data?.signup_country) ||
+    isNigerianBusinessAddress(data?.last_seen_country)
+  );
 }
 
 export async function whopApi(path: string, body?: object): Promise<unknown> {

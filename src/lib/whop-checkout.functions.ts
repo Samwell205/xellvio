@@ -10,8 +10,8 @@ export const getWhopAvailability = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const acting = await resolveBillingAccount(context.userId);
     const { whopConfigured, whopCountryAllowed } = await import("./whop.server");
-    if (!whopConfigured()) return { available: false, reason: "setup" as const };
     if (!(await whopCountryAllowed(acting.accountId))) return { available: false, reason: "nigeria" as const };
+    if (!whopConfigured()) return { available: false, reason: "setup" as const };
     return { available: true, reason: "available" as const };
   });
 

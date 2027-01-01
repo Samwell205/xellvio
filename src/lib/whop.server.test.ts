@@ -67,10 +67,16 @@ describe("Whop confirmation service", () => {
 describe("Whop business country availability", () => {
   beforeEach(() => { vi.resetAllMocks(); });
   it("refuses Nigerian businesses and allows businesses in other countries", async () => {
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "Ikeja, Lagos, Nigeria" }, error: null });
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "Ikeja, Lagos, Nigeria", signup_country: null, last_seen_country: null }, error: null });
     expect(await whopCountryAllowed("business-ng")).toBe(false);
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "London, United Kingdom" }, error: null });
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "London, United Kingdom", signup_country: "GB", last_seen_country: "GB" }, error: null });
     expect(await whopCountryAllowed("business-gb")).toBe(true);
+  });
+  it("refuses Nigeria from the saved signup or latest location when the address has no country", async () => {
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "651 N Broad Street Middletown Delaware 19709", signup_country: "NG", last_seen_country: null }, error: null });
+    expect(await whopCountryAllowed("business-ng-signup")).toBe(false);
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { business_address: "10 Downing Street, London, United Kingdom", signup_country: "GB", last_seen_country: "NG" }, error: null });
+    expect(await whopCountryAllowed("business-ng-latest")).toBe(false);
   });
   it("does not hide a failed country lookup", async () => {
     mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: { message: "temporary failure" } });
