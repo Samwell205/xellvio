@@ -22,6 +22,10 @@ import {
 import { ActivityLogFeed, AttributionCard, AIInsightsCard } from "@/components/DashboardWidgets";
 import { FeatureDiscovery } from "@/components/growth/FeatureDiscovery";
 import { LifecyclePanel } from "@/components/lifecycle/LifecyclePanel";
+import { useServerFn } from "@tanstack/react-start";
+import { getMyGiftNotice } from "@/lib/gift-claims.functions";
+import { Gift } from "lucide-react";
+import { GIFT_STATUS_LABEL, type GiftStatus } from "@/lib/gift-claims";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({
@@ -134,6 +138,30 @@ function OnboardingBanner() {
   );
 }
 
+function AppreciationGiftNotice({ accountId }: { accountId: string | null }) {
+  const readNotice = useServerFn(getMyGiftNotice);
+  const { data: gift } = useQuery({
+    queryKey: ["my-appreciation-gift", accountId],
+    queryFn: () => readNotice(),
+    enabled: !!accountId,
+    staleTime: 0,
+  });
+  if (!gift) return null;
+  return (
+    <Card data-testid="dashboard-gift-notice" className="grid gap-4 border-primary/30 bg-primary/5 p-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground"><Gift className="size-6" /></div>
+      <div className="min-w-0">
+        <Badge variant="secondary">Customer Appreciation 2027</Badge>
+        <h2 className="mt-2 text-xl font-bold">{gift.firstName}, a special thank-you from Xellvio</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{gift.claimed
+          ? `Your gift has been claimed. ${GIFT_STATUS_LABEL[gift.status as GiftStatus] ?? "View your gift for the latest update"}.`
+          : "You’re one of our top three valued customers. Your personalized gift package is complimentary, including delivery. Choose your T-shirt and tell us where to send it."}</p>
+      </div>
+      <Button asChild className="shrink-0"><Link to="/gift/$token" params={{ token: gift.token }}>{gift.claimed ? "View my gift" : "Claim my gift"}<ArrowRight className="size-4" /></Link></Button>
+    </Card>
+  );
+}
+
 function Overview() {
   const accountId = useAccountId();
   const stats = useQuery({
@@ -177,6 +205,8 @@ function Overview() {
           </button>
         </Link>
       </div>
+
+      <AppreciationGiftNotice accountId={accountId} />
 
       <OnboardingBanner />
 

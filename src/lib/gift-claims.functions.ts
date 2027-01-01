@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { GIFT_STATUSES, giftClaimSchema } from "./gift-claims";
 import {
-  addGiftRecipient, listGifts, previewGiftEmail, readGiftInvite, sendGiftInvite, submitGiftClaim, updateGift,
+  addGiftRecipient, listGifts, previewGiftEmail, readGiftInvite, sendGiftInvite, submitGiftClaim, updateGift, readMyGiftNotice,
 } from "./gift-claims.server";
 
 async function assertAdmin(supabase: { rpc: (fn: "has_role", args: { _role: "admin" }) => PromiseLike<{ data: unknown; error: unknown }> }) {
@@ -21,6 +21,10 @@ export const claimGift = createServerFn({ method: "POST" })
   .handler(async ({ data }) => submitGiftClaim(data.token, data.claim));
 
 /* Administrators only. */
+export const getMyGiftNotice = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => readMyGiftNotice(context.userId));
+
 export const adminListGifts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

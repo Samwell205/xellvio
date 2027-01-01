@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminStatusAllowed, canClaimGift, giftClaimSchema, GIFT_TOKEN, safeTrackingUrl } from "./gift-claims";
+import { adminStatusAllowed, canClaimGift, giftClaimSchema, GIFT_TOKEN, safeTrackingUrl, giftDashboardNotice } from "./gift-claims";
 
 const valid = {
   fullName: "Drey Johnny", customName: "DREY", shirtSize: "L", shirtColor: "Black",
@@ -8,6 +8,20 @@ const valid = {
 };
 
 describe("gift claims", () => {
+  const notice = { account_id: "selected-owner", campaign: "appreciation-2027", token: "a".repeat(64), first_name: "Drey", status: "invited", claimed_at: null };
+  it("shows the selected owner their personal gift on every dashboard visit", () => {
+    expect(giftDashboardNotice(notice, "selected-owner", true)?.token).toBe(notice.token);
+    expect(giftDashboardNotice(notice, "selected-owner", true)?.claimed).toBe(false);
+  });
+  it("never exposes another customer's gift or a teammate's owner gift", () => {
+    expect(giftDashboardNotice(notice, "other-owner", true)).toBeNull();
+    expect(giftDashboardNotice(notice, "selected-owner", false)).toBeNull();
+    expect(giftDashboardNotice(null, "other-owner", true)).toBeNull();
+    expect(giftDashboardNotice({ ...notice, campaign: "test-check" }, "selected-owner", true)).toBeNull();
+  });
+  it("keeps claimed gifts visible for delivery updates without a second claim", () => {
+    expect(giftDashboardNotice({ ...notice, claimed_at: "2027-01-01", status: "shipped" }, "selected-owner", true)).toMatchObject({ claimed: true, status: "shipped" });
+  });
   it("accepts a complete claim", () => {
     expect(giftClaimSchema.safeParse(valid).success).toBe(true);
   });

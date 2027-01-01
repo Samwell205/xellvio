@@ -1,6 +1,6 @@
 import * as React from "react";
 import {
-  GIFT_CAMPAIGN, GIFT_TOKEN, adminStatusAllowed, giftUrl, safeTrackingUrl,
+  GIFT_CAMPAIGN, GIFT_TOKEN, adminStatusAllowed, giftUrl, safeTrackingUrl, giftDashboardNotice,
   type GiftClaimInput, type GiftStatus,
 } from "./gift-claims";
 
@@ -10,6 +10,18 @@ const COLUMNS =
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
+}
+
+export async function readMyGiftNotice(userId: string) {
+  const { resolveActingAccount } = await import("./acting-account.server");
+  const acting = await resolveActingAccount(userId);
+  if (!acting.isOwner) return null;
+  const db = await admin();
+  const { data, error } = await db.from("gift_claims")
+    .select("account_id,campaign,token,first_name,status,claimed_at")
+    .eq("account_id", acting.accountId).eq("campaign", GIFT_CAMPAIGN).maybeSingle();
+  if (error) throw new Error("Could not load your gift notice.");
+  return giftDashboardNotice(data, acting.accountId, acting.isOwner);
 }
 
 export type GiftInviteView = {

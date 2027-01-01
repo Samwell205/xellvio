@@ -36,6 +36,15 @@ export function giftUrl(token: string): string {
   return `${GIFT_SITE}/gift/${token}`;
 }
 
+export function giftDashboardNotice(
+  row: { account_id: string; campaign: string; token: string; first_name: string; status: string; claimed_at: string | null } | null,
+  accountId: string,
+  isOwner: boolean,
+) {
+  if (!isOwner || !row || row.account_id !== accountId || row.campaign !== GIFT_CAMPAIGN || !GIFT_TOKEN.test(row.token)) return null;
+  return { token: row.token, firstName: row.first_name, claimed: row.claimed_at !== null, status: row.status };
+}
+
 const line = (max: number) => z.string().trim().min(1).max(max);
 
 export const giftClaimSchema = z
