@@ -28,23 +28,24 @@ import {
   initNowPaymentsCheckoutCustom,
 } from "@/lib/nowpayments.functions";
 import { createCardCreditCheckout } from "@/lib/stripe-checkout.functions";
+import { createWhopCreditCheckout, getWhopAvailability } from "@/lib/whop-checkout.functions";
 
 
 export const Route = createFileRoute("/_authenticated/app/checkout")({
-  head: () => ({ meta: [{ title: "Checkout — Xellvio" }] }),
+  head: () => ({ meta: [{ title: "Checkout — Xellvio" }, { name: "description", content: "Choose a secure payment method to top up your Xellvio balance." }, { property: "og:title", content: "Checkout — Xellvio" }, { property: "og:description", content: "Choose a secure payment method to top up your Xellvio balance." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   validateSearch: (s: Record<string, unknown>) =>
     z
       .object({
         pack: z.string().uuid().optional(),
         amount: z.coerce.number().min(5).max(10000).optional(),
-        method: z.enum(["card", "paystack", "crypto"]).optional(),
+        method: z.enum(["card", "paystack", "crypto", "whop"]).optional(),
 
       })
       .parse(s),
   component: CheckoutPage,
 });
 
-type Method = "card" | "paystack" | "crypto";
+type Method = "card" | "paystack" | "crypto" | "whop";
 const COINS = CRYPTO_COINS;
 
 function CheckoutPage() {
@@ -72,10 +73,17 @@ function CheckoutPage() {
   const initCrypto = useServerFn(initNowPaymentsCheckout);
   const initCryptoCustom = useServerFn(initNowPaymentsCheckoutCustom);
   const initCard = useServerFn(createCardCreditCheckout);
+  const initWhop = useServerFn(createWhopCreditCheckout);
+  const loadWhop = useServerFn(getWhopAvailability);
+  const whop = useQuery({ queryKey: ["whop-availability"], queryFn: () => loadWhop() });
 
   const pay = useMutation({
     mutationFn: async () => {
       if (!amount || amount < 1) throw new Error("Pick a pack or amount first");
+      if (method === "whop") {
+        const r = await initWhop({ data: pack ? { packId: pack.id } : { amount } });
+        return { authorization_url: r.url, reference: r.reference };
+      }
       if (method === "card") {
         const returnUrl = `${window.location.origin}/app/billing`;
         const r = await initCard({
@@ -154,7 +162,7 @@ function CheckoutPage() {
                 <CreditCard className="size-4" /> Card / Bank
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Pay with card, bank transfer, or USSD via Paystack.
+                Pay with card, bank transfer, or USSD.
               </p>
             </div>
           </label>
@@ -169,6 +177,19 @@ function CheckoutPage() {
               <p className="text-xs text-muted-foreground mt-1">
                 Solana, USDT, USDC, BTC, ETH and 20+ more. Credits land automatically after on-chain
                 confirmation.
+              </p>
+            </div>
+          </label>
+          <label
+            className={`rounded-xl border p-4 flex items-start gap-3 ${whop.data?.available ? "cursor-pointer" : "opacity-60"} ${method === "whop" ? "border-primary bg-primary/5" : ""}`}
+          >
+            <RadioGroupItem value="whop" id="m-whop" className="mt-1" disabled={!whop.data?.available} />
+            <div className="flex-1">
+              <div className="font-medium flex items-center gap-2">
+                <Globe className="size-4" /> International card / bank
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {whop.data?.available ? "Pay in USD. Available cards and local payment methods appear at checkout." : "Setup in progress. Please use another payment method for now."}
               </p>
             </div>
           </label>
@@ -199,7 +220,7 @@ function CheckoutPage() {
           className="w-full"
           size="lg"
           onClick={() => pay.mutate()}
-          disabled={pay.isPending || !amount}
+          disabled={pay.isPending || !amount || (method === "whop" && !whop.data?.available)}
         >
           {pay.isPending ? "Redirecting…" : `Pay ${formatUSD(amount)}`}
         </Button>

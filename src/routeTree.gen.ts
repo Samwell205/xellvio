@@ -138,6 +138,7 @@ import { Route as ApiPublicSnapshotFinanceRouteImport } from './routes/api.publi
 import { Route as ApiPublicSweepReceiptsRouteImport } from './routes/api.public.sweep-receipts'
 import { Route as ApiPublicTelnyxInboundRouteImport } from './routes/api.public.telnyx-inbound'
 import { Route as ApiPublicTelnyxStatusRouteImport } from './routes/api.public.telnyx-status'
+import { Route as ApiPublicWhopWebhookRouteImport } from './routes/api.public.whop-webhook'
 import { Route as BlogCategoryCategoryRouteImport } from './routes/blog.category.$category'
 import { Route as BlogTagTagRouteImport } from './routes/blog.tag.$tag'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
@@ -914,6 +915,11 @@ const ApiPublicTelnyxStatusRoute = ApiPublicTelnyxStatusRouteImport.update({
   path: '/api/public/telnyx-status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWhopWebhookRoute = ApiPublicWhopWebhookRouteImport.update({
+  id: '/api/public/whop-webhook',
+  path: '/api/public/whop-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogCategoryCategoryRoute = BlogCategoryCategoryRouteImport.update({
   id: '/blog/category/$category',
   path: '/blog/category/$category',
@@ -1527,6 +1533,7 @@ export interface FileRoutesByFullPath {
   '/api/public/sweep-receipts': typeof ApiPublicSweepReceiptsRoute
   '/api/public/telnyx-inbound': typeof ApiPublicTelnyxInboundRoute
   '/api/public/telnyx-status': typeof ApiPublicTelnyxStatusRoute
+  '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/blog/category/$category': typeof BlogCategoryCategoryRoute
   '/blog/tag/$tag': typeof BlogTagTagRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -1735,6 +1742,7 @@ export interface FileRoutesByTo {
   '/api/public/sweep-receipts': typeof ApiPublicSweepReceiptsRoute
   '/api/public/telnyx-inbound': typeof ApiPublicTelnyxInboundRoute
   '/api/public/telnyx-status': typeof ApiPublicTelnyxStatusRoute
+  '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/blog/category/$category': typeof BlogCategoryCategoryRoute
   '/blog/tag/$tag': typeof BlogTagTagRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -1952,6 +1960,7 @@ export interface FileRoutesById {
   '/api/public/sweep-receipts': typeof ApiPublicSweepReceiptsRoute
   '/api/public/telnyx-inbound': typeof ApiPublicTelnyxInboundRoute
   '/api/public/telnyx-status': typeof ApiPublicTelnyxStatusRoute
+  '/api/public/whop-webhook': typeof ApiPublicWhopWebhookRoute
   '/blog/category/$category': typeof BlogCategoryCategoryRoute
   '/blog/tag/$tag': typeof BlogTagTagRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
@@ -2168,6 +2177,7 @@ export interface FileRouteTypes {
     | '/api/public/sweep-receipts'
     | '/api/public/telnyx-inbound'
     | '/api/public/telnyx-status'
+    | '/api/public/whop-webhook'
     | '/blog/category/$category'
     | '/blog/tag/$tag'
     | '/lovable/email/suppression'
@@ -2376,6 +2386,7 @@ export interface FileRouteTypes {
     | '/api/public/sweep-receipts'
     | '/api/public/telnyx-inbound'
     | '/api/public/telnyx-status'
+    | '/api/public/whop-webhook'
     | '/blog/category/$category'
     | '/blog/tag/$tag'
     | '/lovable/email/suppression'
@@ -2592,6 +2603,7 @@ export interface FileRouteTypes {
     | '/api/public/sweep-receipts'
     | '/api/public/telnyx-inbound'
     | '/api/public/telnyx-status'
+    | '/api/public/whop-webhook'
     | '/blog/category/$category'
     | '/blog/tag/$tag'
     | '/lovable/email/suppression'
@@ -2758,6 +2770,7 @@ export interface RootRouteChildren {
   ApiPublicSweepReceiptsRoute: typeof ApiPublicSweepReceiptsRoute
   ApiPublicTelnyxInboundRoute: typeof ApiPublicTelnyxInboundRoute
   ApiPublicTelnyxStatusRoute: typeof ApiPublicTelnyxStatusRoute
+  ApiPublicWhopWebhookRoute: typeof ApiPublicWhopWebhookRoute
   BlogCategoryCategoryRoute: typeof BlogCategoryCategoryRoute
   BlogTagTagRoute: typeof BlogTagTagRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
@@ -3701,6 +3714,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/telnyx-status'
       fullPath: '/api/public/telnyx-status'
       preLoaderRoute: typeof ApiPublicTelnyxStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/whop-webhook': {
+      id: '/api/public/whop-webhook'
+      path: '/api/public/whop-webhook'
+      fullPath: '/api/public/whop-webhook'
+      preLoaderRoute: typeof ApiPublicWhopWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/category/$category': {
@@ -4690,6 +4710,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSweepReceiptsRoute: ApiPublicSweepReceiptsRoute,
   ApiPublicTelnyxInboundRoute: ApiPublicTelnyxInboundRoute,
   ApiPublicTelnyxStatusRoute: ApiPublicTelnyxStatusRoute,
+  ApiPublicWhopWebhookRoute: ApiPublicWhopWebhookRoute,
   BlogCategoryCategoryRoute: BlogCategoryCategoryRoute,
   BlogTagTagRoute: BlogTagTagRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,

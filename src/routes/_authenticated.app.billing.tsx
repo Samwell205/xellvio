@@ -17,6 +17,7 @@ import { listCreditPacks, listMyPayments, verifyPaystack } from "@/lib/billing-p
 import { reconcileNowPayment } from "@/lib/nowpayments.functions";
 import { verifyPaddlePayment } from "@/lib/paddle-checkout.functions";
 import { verifyCardPayment } from "@/lib/stripe-checkout.functions";
+import { verifyWhopPayment } from "@/lib/whop-checkout.functions";
 import {
   Select,
   SelectContent,
@@ -81,6 +82,7 @@ function BillingPage() {
   const verifyFn = useServerFn(verifyPaystack);
   const verifyPaddleFn = useServerFn(verifyPaddlePayment);
   const verifyCardFn = useServerFn(verifyCardPayment);
+  const verifyWhopFn = useServerFn(verifyWhopPayment);
   const reconcileNpFn = useServerFn(reconcileNowPayment);
 
   const packs = useQuery({ queryKey: ["credit-packs"], queryFn: () => packsFn() });
@@ -165,7 +167,7 @@ function BillingPage() {
         cancelled = true;
       };
     }
-    if (ref.startsWith("icp_") || ref.startsWith("stp_")) {
+    if (ref.startsWith("icp_") || ref.startsWith("stp_") || ref.startsWith("whp_")) {
       // Card: confirm directly, retrying briefly while it settles
       let cancelled = false;
       let attempt = 0;
@@ -173,7 +175,7 @@ function BillingPage() {
       const poll = async () => {
         attempt += 1;
         try {
-          const r = await verifyCardFn({ data: { reference: ref } });
+          const r = await (ref.startsWith("whp_") ? verifyWhopFn : verifyCardFn)({ data: { reference: ref } });
           if (r.status === "success") {
             toast.success("Payment confirmed — credits added");
             invalidate();

@@ -9591,6 +9591,16 @@ export type Database = {
         Args: { _account_id: string; _assistant_id: string }
         Returns: undefined
       }
+      settle_whop_topup: {
+        Args: {
+          _amount: number
+          _checkout_id: string
+          _payment_id: string
+          _reference: string
+          _transaction_id: string
+        }
+        Returns: boolean
+      }
       sms_send_protection_verdict: {
         Args: { _campaign: string; _message: string; _phone: string }
         Returns: string
