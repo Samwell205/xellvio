@@ -184,3 +184,9 @@
 - [x] Owner enabled United Kingdom under SMS Geo Permissions; re-ran the real UK test text to +447494883871 under sender name TOMMY — accepted by Twilio (`SM23f348bac749d4a10fec0883c64e4145`) and confirmed delivered (`$0.056` USD, 1 segment).
 - [x] Checked whether the UK permission can be turned on from the app: it cannot. Twilio's own guide states SMS Geo-Permissions "can not be changed programmatically via the API for security reasons", and the account-settings endpoint returns "not found" for this account while other account settings respond normally. The account is a main, active account named SAMWELL, and its number sub-accounts inherit the parent's permissions by default, so one Console toggle at the top is enough. Only an Account Owner or Account Admin can make it.
 - [x] UK texts for that business now go through its own separate UK sub-account (not the sub-account holding its USA number); real test to +447494883871 under TOMMY delivered from the new account (`SM212f9ec3fab2589d3cf6e22c9fe49d22`, `$0.056`, 1 segment).
+
+## Whop international payments
+- [x] Confirm Whop is added alongside existing methods and owner has a ready Whop business account.
+- [ ] Connect Whop securely — awaiting owner credential entry in the connection card.
+- [ ] Add authenticated top-up checkout and signed, idempotent payment confirmation using existing balance crediting; preserve all existing methods and historical records.
+- [ ] Verify checkout and payment confirmation before making Whop available on the live site.
